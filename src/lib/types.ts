@@ -14,6 +14,8 @@ export type StyleId = 'luxury' | 'classic' | 'chic' | 'easy';
 export type AccentId = 'burgundy' | 'cobalt' | 'emerald' | 'mono';
 /** AI 보드 변환 시 고를 수 있는 3무드: 포멀 · 세미 캐주얼 · 캐주얼 */
 export type StyleMoodId = 'formal' | 'semi_casual' | 'casual';
+/** 코디 캘린더 코디 제안 모드: 내 옷장만 / 내 옷장+믹스매치 / 앱 코디 제안 */
+export type OutfitMode = 'closet_only' | 'mix' | 'app_only';
 /** 연령대별 코디 가이드: 20대 · 30대 · 40대 · 50대+ */
 export type AgeGroupId = '20s' | '30s' | '40s' | '50s+';
 
@@ -76,6 +78,12 @@ export interface DayPlan {
   /** 코디 캘린더에서 고른 추천 코디 */
   pickedImg?: string;
   pickedTitle?: string;
+  /** 코디 캘린더: 고른 코디 제안 모드 (closet_only · mix · app_only) */
+  pickedMode?: OutfitMode;
+  /** 코디 캘린더: 고른 코디의 구성 아이템 ("역할: 이름") */
+  pickedItems?: string[];
+  /** 코디 캘린더: 고른 코디의 메모 반영 한 줄 이유 */
+  pickedReason?: string;
 }
 
 export interface ClosetItem {

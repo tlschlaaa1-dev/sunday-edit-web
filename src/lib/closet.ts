@@ -1,4 +1,8 @@
 import type { ClosetItem, Category } from './types';
+import { STORAGE_KEYS, readJSON } from './storage';
+
+/** 내 옷장이 바뀌면(window) 알리는 이벤트 — 코디 캘린더가 옷장 목록을 다시 읽는다 */
+export const CLOSET_UPDATED_EVENT = 'sunday-edit:closet-updated';
 
 export const CAT_LABELS: Record<Category, string> = {
   outer: '아우터',
@@ -50,3 +54,23 @@ export const SEEDED_CLOSET: ClosetItem[] = [
   { id: 'seed-scrap-1', source: 'scrap', category: 'outer', name: '에스프레소 테일러드 코디', image: '/images/mon.jpg', hex: '#3E2C23', seeded: true },
   { id: 'seed-scrap-2', source: 'scrap', category: 'top', name: '트위드·데님 데이트 코디', image: '/images/fri.jpg', hex: '#EFEAE0', seeded: true },
 ];
+
+/**
+ * localStorage 에 저장된 내 옷장(기본 카탈로그 + 내가 올린 옷, 삭제한 기본 아이템 제외)을 읽는다.
+ * 서버(SSR)에서는 기본 시드 목록만 돌려준다.
+ */
+export function readClosetState(): ClosetItem[] {
+  const custom = readJSON<ClosetItem[]>(STORAGE_KEYS.closetCustom, []);
+  const deleted = readJSON<string[]>(STORAGE_KEYS.closetDeleted, []);
+  const safeCustom = Array.isArray(custom) ? custom : [];
+  const safeDeleted = Array.isArray(deleted) ? deleted : [];
+  return [
+    ...SEEDED_CLOSET.filter((i) => !safeDeleted.includes(i.id)),
+    ...safeCustom,
+  ];
+}
+
+/** '내 옷장' 탭에 보이는 옷 (owned + 기본 catalog, 스크랩 제외) */
+export function ownedClosetItems(all: ClosetItem[]): ClosetItem[] {
+  return all.filter((i) => i.source === 'owned' || i.source === 'catalog');
+}

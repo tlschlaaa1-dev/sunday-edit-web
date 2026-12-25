@@ -18,7 +18,13 @@ import {
   EXAMPLE_BOARDS,
   FREE_CREDITS,
 } from '@/lib/appConfig';
-import { CATEGORY_ORDER, CAT_LABELS, SEEDED_CLOSET, guessCategoryFromName } from '@/lib/closet';
+import {
+  CATEGORY_ORDER,
+  CAT_LABELS,
+  CLOSET_UPDATED_EVENT,
+  SEEDED_CLOSET,
+  guessCategoryFromName,
+} from '@/lib/closet';
 import { accentLabel, bodyLabel, styleLabel } from '@/lib/profile';
 import { SCHEDULE_OPTIONS } from '@/lib/looks';
 import { STORAGE_KEYS, readJSON, writeJSON } from '@/lib/storage';
@@ -78,6 +84,25 @@ interface BoardResult {
   ageGroupLabel?: string;
 }
 
+/** 사진을 고른 뒤 이름·분류를 확인해 [내 옷장에 저장]으로 저장할 대기 항목 */
+interface PendingClosetItem {
+  key: string;
+  image: string;
+  name: string;
+  category: Category;
+  target: SubTab;
+}
+
+/** 사진 파일 이름이 IMG_1234·카카오톡 같은 기계적인 이름이면 분류 기반 기본 이름을 쓴다 */
+function defaultClosetName(fileName: string, category: Category): string {
+  const base = (fileName || '').replace(/\.[^.]+$/, '').trim();
+  const generic =
+    !base ||
+    base.length < 3 ||
+    /^(img|image|photo|kakao|capture|screenshot|download|다운로드|사진|카카오|스크린샷|file)/i.test(base);
+  return generic ? `${CAT_LABELS[category]} 사진` : base.slice(0, 22);
+}
+
 export default function ClosetTab() {
   const {
     profile,
@@ -112,6 +137,9 @@ export default function ClosetTab() {
   const [subtab, setSubtab] = useState<SubTab>('owned');
   const [filter, setFilter] = useState<Filter>('all');
   const [uploadCategory, setUploadCategory] = useState<Category>('outer');
+  /** 사진을 고른 직후 — 이름·분류를 확인하고 [내 옷장에 저장]을 누르면 옷장에 들어간다 */
+  const [pending, setPending] = useState<PendingClosetItem[]>([]);
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     setCustomItems(readJSON<ClosetItem[]>(STORAGE_KEYS.closetCustom, []));
@@ -120,14 +148,20 @@ export default function ClosetTab() {
 
   const saveCustomItems = (next: ClosetItem[]) => {
     setCustomItems(next);
-    if (!writeJSON(STORAGE_KEYS.closetCustom, next)) {
+    const saved = writeJSON(STORAGE_KEYS.closetCustom, next);
+    if (!saved) {
       showToast('저장 공간이 부족해요. 사진 몇 장을 정리해 주세요.');
+    } else if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event(CLOSET_UPDATED_EVENT));
     }
   };
 
   const saveDeletedSeeds = (next: string[]) => {
     setDeletedSeeds(next);
     writeJSON(STORAGE_KEYS.closetDeleted, next);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event(CLOSET_UPDATED_EVENT));
+    }
   };
 
   const allItems = useMemo<ClosetItem[]>(
@@ -308,38 +342,66 @@ export default function ClosetTab() {
     e.target.value = '';
     if (files.length === 0) return;
 
-    const created: ClosetItem[] = [];
+    setUploading(true);
+    const added: PendingClosetItem[] = [];
+    const pickedTarget = subtab;
+    const pickedCategory = uploadCategory;
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
       if (!f.type.startsWith('image/')) continue;
       try {
         const dataUrl = await compressFileToDataUrl(f, 360, 0.72);
-        const clean =
-          (f.name || '내 옷').replace(/\.[^.]+$/, '').slice(0, 18) ||
-          `${CAT_LABELS[uploadCategory]} 사진`;
-        created.push({
-          id: `own_${Date.now()}_${i}`,
-          source: subtab,
-          category: guessCategoryFromName(f.name || '') || uploadCategory,
-          name: clean,
+        added.push({
+          key: `pend_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 7)}`,
           image: dataUrl,
-          hex: '#C5BEB2',
+          name: defaultClosetName(f.name || '', pickedCategory),
+          category: pickedCategory,
+          target: pickedTarget,
         });
       } catch {
         // 읽지 못한 사진은 건너뛴다
       }
     }
+    setUploading(false);
 
-    if (created.length > 0) {
-      saveCustomItems([...customItems, ...created]);
+    if (added.length > 0) {
+      setPending((prev) => [...prev, ...added].slice(0, 12));
       showToast(
-        subtab === 'scrap'
-          ? `스크랩북에 ${created.length}장을 저장했어요`
-          : `내 옷장에 ${created.length}벌을 추가했어요`
+        `${added.length}장을 불러왔어요. 이름을 확인하고 아래 [${pickedTarget === 'scrap' ? '스크랩북' : '내 옷장'}에 저장]을 눌러 주세요`
       );
     } else {
       showToast('사진을 불러오지 못했어요');
     }
+  };
+
+  const updatePending = (key: string, patch: Partial<PendingClosetItem>) => {
+    setPending((prev) => prev.map((p) => (p.key === key ? { ...p, ...patch } : p)));
+  };
+
+  const removePending = (key: string) => {
+    setPending((prev) => prev.filter((p) => p.key !== key));
+  };
+
+  /** [내 옷장에 저장] — 대기 중인 사진과 이름·분류를 한 번에 옷장에 저장 */
+  const handleSavePending = () => {
+    if (pending.length === 0) return;
+    const now = Date.now();
+    const created: ClosetItem[] = pending.map((p, i) => ({
+      id: `own_${now}_${i}`,
+      source: p.target,
+      category: p.category,
+      name: (p.name || '').trim().slice(0, 24) || `${CAT_LABELS[p.category]} 사진`,
+      image: p.image,
+      hex: '#C5BEB2',
+    }));
+    saveCustomItems([...customItems, ...created]);
+    const ownCount = pending.filter((p) => p.target === 'owned').length;
+    const scrapCount = pending.length - ownCount;
+    const parts: string[] = [];
+    if (ownCount > 0) parts.push(`내 옷장에 ${ownCount}벌`);
+    if (scrapCount > 0) parts.push(`스크랩북에 ${scrapCount}장`);
+    setPending([]);
+    showToast(`${parts.join(' · ')} 저장했어요`);
   };
 
   const handleDeleteItem = (item: ClosetItem) => {
@@ -777,8 +839,8 @@ export default function ClosetTab() {
               </span>
               <span className="block text-[13px] text-[var(--ink-muted)]">
                 {subtab === 'scrap'
-                  ? '인스타·쇼핑몰 캡처 저장 → 내 옷장과 함께 보관'
-                  : '갤러리 선택 또는 바로 촬영 · 여러 장 선택 가능'}
+                  ? '인스타·쇼핑몰 캡처 저장 → 이름 확인 후 스크랩북에 저장'
+                  : '갤러리 선택 또는 바로 촬영 · 여러 장 선택 → 이름 확인 후 내 옷장에 저장'}
               </span>
             </span>
           </span>
@@ -793,6 +855,91 @@ export default function ClosetTab() {
           className="hidden"
           onChange={handleClosetFileChange}
         />
+
+        {/* 고른 사진의 이름·분류 확인 → 내 옷장에 저장 */}
+        {(uploading || pending.length > 0) && (
+          <div className="mx-5 mt-3 rounded-sm border border-[var(--rule-strong)] bg-[var(--surface)] p-3">
+            <div className="mb-2 flex items-baseline justify-between gap-2">
+              <span className="text-[13px] font-bold">
+                저장할 옷 {pending.length > 0 ? `${pending.length}장` : ''}
+              </span>
+              <span className="text-[11px] text-[var(--ink-muted)]">
+                이름·분류를 확인하고 저장하세요
+              </span>
+            </div>
+            {uploading && <div className="shimmer mb-2 h-12 w-full rounded-sm" />}
+            <div className="grid gap-2">
+              {pending.map((p) => (
+                <div
+                  key={p.key}
+                  className="flex items-center gap-2 border border-[var(--rule)] bg-[var(--bg)] p-1.5"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={p.image}
+                    alt={p.name}
+                    className="h-[58px] w-[46px] shrink-0 rounded-sm object-cover"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <input
+                      className="field min-h-[38px] px-2 py-1.5 text-[13px]"
+                      type="text"
+                      maxLength={24}
+                      value={p.name}
+                      onChange={(e) => updatePending(p.key, { name: e.target.value })}
+                      placeholder="예: 카멜 롱코트"
+                      aria-label="옷 이름"
+                    />
+                    <div className="mt-1 flex items-center gap-1.5">
+                      <select
+                        className="field min-h-[34px] w-auto flex-1 px-1.5 py-1 text-[11.5px]"
+                        value={p.category}
+                        onChange={(e) =>
+                          updatePending(p.key, { category: e.target.value as Category })
+                        }
+                        aria-label="옷 분류"
+                      >
+                        {CATEGORY_ORDER.map((c) => (
+                          <option key={c} value={c}>
+                            {CAT_LABELS[c]}
+                          </option>
+                        ))}
+                      </select>
+                      <span className="shrink-0 text-[10.5px] font-semibold text-[var(--accent)]">
+                        {p.target === 'scrap' ? '스크랩북' : '내 옷장'}
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => removePending(p.key)}
+                    aria-label="저장 목록에서 빼기"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-[var(--rule)] text-[var(--ink-muted)]"
+                  >
+                    <XIcon className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="btn-primary mt-3 w-full"
+              onClick={handleSavePending}
+              disabled={pending.length === 0 || uploading}
+            >
+              <PlusIcon className="h-[18px] w-[18px]" />
+              <span>
+                {subtab === 'scrap' ? '스크랩북' : '내 옷장'}에 저장
+                {pending.length > 0 ? ` (${pending.length}장)` : ''}
+              </span>
+            </button>
+            {pending.some((p) => p.target !== subtab) && (
+              <p className="mt-1.5 text-center text-[11px] text-[var(--ink-muted)]">
+                다른 탭에서 고른 사진은 그 탭에 저장돼요
+              </p>
+            )}
+          </div>
+        )}
 
         <div className="flex items-center justify-between gap-2.5 px-5 py-3.5">
           <div className="no-scrollbar flex min-w-0 gap-1.5 overflow-x-auto pb-0.5">

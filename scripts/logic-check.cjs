@@ -20,6 +20,9 @@ const files = [
   'src/lib/date.ts',
   'src/lib/weather.ts',
   'src/lib/looks.ts',
+  'src/lib/storage.ts',
+  'src/lib/closet.ts',
+  'src/lib/outfitSuggest.ts',
   'src/data/stylingRules.ts',
 ];
 
@@ -43,6 +46,8 @@ const looks = require(path.join(out, 'src/lib/looks.js'));
 const profile = require(path.join(out, 'src/lib/profile.js'));
 const weather = require(path.join(out, 'src/lib/weather.js'));
 const cfg = require(path.join(out, 'src/lib/appConfig.js'));
+const closet = require(path.join(out, 'src/lib/closet.js'));
+const outfit = require(path.join(out, 'src/lib/outfitSuggest.js'));
 
 let failed = 0;
 const ok = (name, cond, extra) => {
@@ -265,6 +270,124 @@ ok(
 );
 const cal = looks.getCalendarCandidates('meeting', null);
 ok('캘린더 추천 코디 3안', cal.ids.length === 3 && cal.label === '럭셔리·포멀', cal.titles.join(' / '));
+
+// 코디 캘린더 '코디 제안 바로 받기' 3모드 (내 옷장만 / 믹스매치 / 앱 제안)
+const surgeryCtx = {
+  dateKey: '2027-02-05',
+  title: '성형수술',
+  memo: '안경을 껴야 해서 캐주얼 코디. 편한 옷으로 부탁해',
+  schedId: 'daily',
+  customObj: null,
+};
+const toneInfo = outfit.resolveTone(surgeryCtx);
+ok(
+  '메모 키워드(수술·안경·캐주얼·편한) → 편안·캐주얼 톤',
+  toneInfo.tone === 'comfort' &&
+    toneInfo.memoDriven === true &&
+    toneInfo.matched.includes('안경') &&
+    toneInfo.matched.includes('수술') &&
+    toneInfo.matched.includes('캐주얼'),
+  `${toneInfo.tone} · ${toneInfo.matched.join('/')}`
+);
+const plainCtx = { ...surgeryCtx, title: '중요한 미팅', memo: '오전 계약 회의', schedId: 'daily' };
+ok(
+  '회의·계약 메모 → 단정·포멀 톤',
+  outfit.resolveTone(plainCtx).tone === 'formal',
+  outfit.resolveTone(plainCtx).tone
+);
+
+const closetPool = closet.SEEDED_CLOSET.filter(
+  (i) => i.source === 'owned' || i.source === 'catalog'
+);
+const onlyCards = outfit.suggestFromCloset(closetPool, surgeryCtx);
+ok(
+  '① 내 옷장으로만 → 조합 3안 · 출처 배지 내 옷장',
+  onlyCards.length === 3 && onlyCards.every((c) => c.mode === 'closet_only' && c.badge === '내 옷장'),
+  onlyCards.map((c) => c.title).join(' / ')
+);
+ok(
+  '① 내 옷장으로만 → 스크랩 제외 · 구성은 내 옷장(owned+catalog) 아이템만',
+  onlyCards.every(
+    (c) =>
+      c.items.length > 0 &&
+      c.items.every((it) => it.from === 'closet' && closetPool.some((p) => p.name === it.name))
+  ) &&
+    onlyCards.every((c) => c.items.every((it) => !it.name.includes('데이트 코디'))),
+  onlyCards[0].items.map((it) => `${it.role}:${it.name}`).join(' | ')
+);
+ok(
+  '① 내 옷장으로만 → 메모 반영 이유 · 3안 서로 다른 조합',
+  onlyCards.every((c) => c.reason.includes('메모 반영')) &&
+    new Set(onlyCards.map((c) => c.imgKey)).size === 3,
+  onlyCards.map((c) => c.reason).join(' / ')
+);
+ok(
+  '① 편안 키워드 → 첫 추천에 케이블 니트·데님·블루종 계열(힐 제외)',
+  onlyCards[0].items.some((it) => it.name.includes('니트') || it.name.includes('데님') || it.name.includes('블루종')) &&
+    onlyCards[0].items.every((it) => !it.name.includes('힐') && !it.name.includes('펌프스')),
+  onlyCards[0].items.map((it) => it.name).join(', ')
+);
+ok('① 옷장이 비면 제안 0안', outfit.suggestFromCloset([], surgeryCtx).length === 0);
+
+const mixCards = outfit.suggestMix(closetPool, surgeryCtx);
+ok(
+  '② 내 옷장 + 믹스매치 → 3안 · 배지 믹스매치 · 내 옷 1벌 고정 + 앱 카탈로그/룩북',
+  mixCards.length === 3 &&
+    mixCards.every((c) => c.mode === 'mix' && c.badge === '믹스매치') &&
+    mixCards.every((c) => {
+      const anchors = c.items.filter((it) => it.from === 'closet');
+      const mixed = c.items.filter((it) => it.from === 'catalog' || it.from === 'lookbook');
+      return anchors.length === 1 && mixed.length >= 2;
+    }),
+  mixCards.map((c) => c.title).join(' / ')
+);
+ok(
+  '② 믹스매치 → 중심 아이템이 안마다 다름',
+  new Set(mixCards.map((c) => c.items.find((it) => it.from === 'closet').name)).size === 3,
+  mixCards.map((c) => c.items.find((it) => it.from === 'closet').name).join(' / ')
+);
+const oneItemMix = outfit.suggestMix([closetPool[0]], surgeryCtx);
+ok(
+  '② 내 옷이 1벌뿐이면 그 1벌을 중심으로 가능한 만큼 제안',
+  oneItemMix.length >= 1 && oneItemMix[0].items.some((it) => it.from === 'closet'),
+  `${oneItemMix.length}안`
+);
+
+const appCards = outfit.suggestAppOnly({ ...surgeryCtx, schedId: 'meeting', customObj: null });
+ok(
+  '③ 앱 코디 제안 → 룩북 3안 · 배지 앱 제안 · 룩북 커버',
+  appCards.length === 3 &&
+    appCards.every((c) => c.mode === 'app_only' && c.badge === '앱 제안' && c.coverKind === 'lookbook') &&
+    appCards.every((c) => c.items.length === 5),
+  appCards.map((c) => `${c.imgKey}:${c.title}`).join(' / ')
+);
+ok(
+  '③ 앱 코디 제안 → 메모 편안 키워드면 편안 세트(sun/sat/tue)로 바꿔 제안',
+  appCards[0].imgKey === 'sun' && appCards.every((c) => c.reason.includes('메모 반영')),
+  appCards.map((c) => c.imgKey).join(',') + ' · ' + appCards[0].reason
+);
+const appMeeting = outfit.suggestAppOnly({ ...plainCtx, schedId: 'meeting', customObj: null });
+ok(
+  '③ 분위기(중요한 회의)만 있으면 기존 회의 추천 3안 유지(mon/wed/thu)',
+  appMeeting.map((c) => c.imgKey).join(',') === 'mon,wed,thu' &&
+    appMeeting[0].items.some((it) => it.name.includes('테일러드') || it.name.includes('슬랙스')),
+  appMeeting.map((c) => c.imgKey).join(',')
+);
+ok(
+  '모드 정규화: 잘못된 값 → app_only',
+  outfit.normalizeOutfitMode(undefined) === 'app_only' &&
+    outfit.normalizeOutfitMode('이상한값') === 'app_only' &&
+    outfit.normalizeOutfitMode('closet_only') === 'closet_only' &&
+    outfit.normalizeOutfitMode('mix') === 'mix' &&
+    outfit.OUTFIT_MODES.length === 3,
+  outfit.OUTFIT_MODES.map((m) => m.label).join(' / ')
+);
+ok(
+  'suggestOutfits 모드 분기 3종',
+  outfit.suggestOutfits('closet_only', closetPool, surgeryCtx).every((c) => c.mode === 'closet_only') &&
+    outfit.suggestOutfits('mix', closetPool, surgeryCtx).every((c) => c.mode === 'mix') &&
+    outfit.suggestOutfits('app_only', closetPool, surgeryCtx).every((c) => c.mode === 'app_only')
+);
 
 console.log(failed === 0 ? '\nALL LOGIC CHECKS PASSED' : `\n${failed} CHECK(S) FAILED`);
 process.exit(failed === 0 ? 0 : 1);
