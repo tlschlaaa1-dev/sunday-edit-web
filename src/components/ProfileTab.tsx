@@ -421,7 +421,7 @@ export default function ProfileTab() {
             </span>
           </div>
           <p className="text-[12.5px] leading-snug text-[var(--ink-soft)]">
-            말로 설명하기 어려웠던 스타일, 좋아하는 코디 사진을 올려 두면 AI가 취향을 파악해 코디
+            말로 설명하기 어려웠던 스타일, 좋아하는 코디 사진을 올려 두면 당신의 취향을 파악해 코디
             제안에 반영해요.
           </p>
 
