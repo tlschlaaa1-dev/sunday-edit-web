@@ -1,0 +1,33 @@
+{
+  "name": "sunday-edit-web",
+  "version": "0.2.0-beta.1",
+  "private": true,
+  "description": "SUNDAY EDIT — 일요일마다 내 날씨·일정·체형·옷장으로 완성하는, 얼굴 없는 럭셔리 AI 스타일리스트 (2단계 베타 PWA)",
+  "scripts": {
+    "predev": "node scripts/sync-manifest.mjs",
+    "dev": "next dev",
+    "prebuild": "node scripts/sync-manifest.mjs",
+    "build": "next build",
+    "start": "next start",
+    "manifest": "node scripts/sync-manifest.mjs",
+    "typecheck": "tsc --noEmit",
+    "check:logic": "node scripts/logic-check.cjs"
+  },
+  "dependencies": {
+    "next": "14.2.15",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "20.14.10",
+    "@types/react": "18.3.3",
+    "@types/react-dom": "18.3.0",
+    "autoprefixer": "10.4.19",
+    "postcss": "8.4.39",
+    "tailwindcss": "3.4.6",
+    "typescript": "5.5.3"
+  },
+  "engines": {
+    "node": ">=18.17.0"
+  }
+}

@@ -1,0 +1,281 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─────────────────────────────────────────────────────────────
+   SUNDAY EDIT 디자인 토큰
+   따뜻한 아트지 배경(#F7F4EE) · 먹색 잉크(#141311) · 버건디 포인트(#7A1E2B)
+   다크 모드: 미드나잇 벨벳 프린트(#121110)
+   ───────────────────────────────────────────────────────────── */
+:root {
+  --bg: #f7f4ee;
+  --surface: #fffdf9;
+  --surface-alt: #efebe2;
+  --ink: #141311;
+  --ink-soft: #4b463f;
+  --ink-muted: #6c655b;
+  --rule: rgba(20, 19, 17, 0.16);
+  --rule-strong: #141311;
+  --accent: #7a1e2b;
+  --accent-soft: #f3e5e7;
+  --accent-ink: #fffdf9;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121110;
+    --surface: #1b1917;
+    --surface-alt: #24211e;
+    --ink: #f2ede4;
+    --ink-soft: #cfc7b9;
+    --ink-muted: #9e9587;
+    --rule: rgba(242, 237, 228, 0.16);
+    --rule-strong: #f2ede4;
+    --accent: #d26574;
+    --accent-soft: #2e191d;
+    --accent-ink: #121110;
+  }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: Pretendard, 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif;
+  line-height: 1.5;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+input[type='range'] {
+  accent-color: var(--accent);
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+@layer components {
+  /* 공통 입력 필드 */
+  .field {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  .field::placeholder {
+    color: var(--ink-muted);
+  }
+
+  .field:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: -1px;
+  }
+
+  /* 일정·분위기 칩 */
+  .chip {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 13px;
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    background: var(--surface);
+    color: var(--ink-soft);
+    font-size: 13px;
+    white-space: nowrap;
+    transition:
+      background 0.15s ease,
+      color 0.15s ease,
+      border-color 0.15s ease;
+  }
+
+  .chip:active {
+    opacity: 0.78;
+  }
+
+  .chip-active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--bg);
+    font-weight: 600;
+  }
+
+  .chip-dashed {
+    border-style: dashed;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* 에디토리얼 섹션 헤더 */
+  .section-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 22px 20px 14px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .section-title {
+    font-family: Hahmlet, 'Bodoni Moda', serif;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+
+  .section-sub {
+    margin-top: 2px;
+    font-size: 13.5px;
+    color: var(--ink-soft);
+  }
+
+  /* 버튼 */
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 18px;
+    border: 1px solid var(--ink);
+    border-radius: 2px;
+    background: var(--ink);
+    color: var(--bg);
+    font-size: 14px;
+    font-weight: 600;
+    transition: transform 0.12s ease, opacity 0.15s ease;
+  }
+
+  .btn-primary:active {
+    transform: scale(0.98);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .btn-primary.is-liked {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .btn-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 16px;
+    border: 1px solid var(--rule-strong);
+    border-radius: 2px;
+    background: transparent;
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+
+  .btn-outline:active {
+    transform: scale(0.98);
+  }
+
+  .btn-outline:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .btn-accent {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 2px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  /* 가로 스크롤 숨김 */
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* 로딩 shimmer */
+  .shimmer {
+    background: linear-gradient(
+      90deg,
+      var(--surface-alt) 25%,
+      var(--surface) 50%,
+      var(--surface-alt) 75%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.6s linear infinite;
+  }
+
+  /* 고스트 마네킹 캔버스 배경 */
+  .ghost-canvas {
+    background:
+      radial-gradient(ellipse at 50% 38%, rgba(255, 253, 249, 0.9), transparent 70%),
+      #faf8f3;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .ghost-canvas {
+      background:
+        radial-gradient(ellipse at 50% 38%, rgba(46, 42, 38, 0.9), transparent 70%),
+        #201d1a;
+    }
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}

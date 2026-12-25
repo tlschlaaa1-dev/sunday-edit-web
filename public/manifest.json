@@ -1,0 +1,67 @@
+{
+  "name": "SUNDAY EDIT — 얼굴 없는 AI 스타일리스트",
+  "short_name": "SUNDAY EDIT",
+  "description": "일요일마다 내 날씨·일정·체형·옷장으로 완성하는, 얼굴 없는 고스트 마네킹 풀코디 보드",
+  "lang": "ko",
+  "dir": "ltr",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait",
+  "background_color": "#F7F4EE",
+  "theme_color": "#F7F4EE",
+  "categories": [
+    "lifestyle",
+    "shopping",
+    "photo"
+  ],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "주간 에딧",
+      "short_name": "주간 에딧",
+      "url": "/?tab=weekly",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "AI 마네킹 변환",
+      "short_name": "AI 변환",
+      "url": "/?tab=closet",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}
