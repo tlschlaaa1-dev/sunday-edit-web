@@ -99,6 +99,8 @@ export interface SuggestionContext {
   memo: string;
   schedId: string;
   customObj: ScheduleOption | null;
+  /** 내 취향 스크랩(스타일 프로필 > 좋아하는 코디 사진) 장수 — 향후 AI 코디 제안 프롬프트에서 취향 참고로 읽는다 */
+  inspirationCount?: number;
 }
 
 // ── 메모·분위기 키워드 → 톤 ──────────────────────────────────

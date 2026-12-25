@@ -38,6 +38,7 @@ export default function CalendarTab() {
     clearPlan,
     allSchedules,
     addCustomSchedule,
+    inspirationImages,
     showToast,
     hydrated,
     setActiveTab,
@@ -106,6 +107,8 @@ export default function CalendarTab() {
 
   const closetPool = useMemo(() => ownedClosetItems(closetItems), [closetItems]);
 
+  const inspirationCount = inspirationImages.length;
+
   const suggestionCtx = useMemo(
     () => ({
       dateKey: selected,
@@ -113,8 +116,10 @@ export default function CalendarTab() {
       memo: memoDraft,
       schedId,
       customObj,
+      /** 내 취향 스크랩 장수 — 향후 코디 제안·AI 프롬프트에서 취향 참고로 읽는다 */
+      inspirationCount,
     }),
-    [selected, titleDraft, memoDraft, schedId, customObj]
+    [selected, titleDraft, memoDraft, schedId, customObj, inspirationCount]
   );
 
   /** 세 가지 구분(내 옷장으로만 / 믹스매치 / 앱 제안) 중 고른 모드의 코디 3안 */
@@ -474,6 +479,7 @@ export default function CalendarTab() {
             {mode === 'closet_only' || mode === 'mix'
               ? ` · 내 옷장 ${closetPool.length}벌`
               : ''}
+            {inspirationCount > 0 ? ` · 취향 스크랩 ${inspirationCount}장` : ''}
           </p>
 
           {suggestions.length === 0 ? (

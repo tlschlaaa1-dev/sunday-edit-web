@@ -128,6 +128,17 @@ export interface SavedBoard {
   createdAt: string;
 }
 
+/** 내 취향 스크랩 — 말로 설명하기 어려운 선호 스타일을 좋아하는 코디 사진으로 보관 (최대 12장) */
+export interface InspirationImage {
+  id: string;
+  /** 리사이즈·압축한 JPEG data URL (최대 변 640px · 품질 0.72) */
+  src: string;
+  /** 선택형 한 줄 메모 (사진만 올려도 빈 문자열로 저장) */
+  note: string;
+  /** ISO 저장 시각 */
+  createdAt: string;
+}
+
 export interface WeatherDay {
   date: string; // YYYY-MM-DD (Asia/Seoul)
   weekday: DayId;

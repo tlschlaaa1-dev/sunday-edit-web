@@ -35,6 +35,40 @@ export function compressFileToDataUrl(file: File, maxW = 1200, quality = 0.85): 
   });
 }
 
+/** File → 최대 변(maxSide) 기준으로 리사이즈한 JPEG data URL (내 취향 스크랩용: 기본 640px · 0.72) */
+export function compressFileToDataUrlMaxSide(file: File, maxSide = 640, quality = 0.72): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('사진을 읽지 못했어요.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('이미지 형식을 읽지 못했어요.'));
+      img.onload = () => {
+        try {
+          const longest = Math.max(img.width, img.height, 1);
+          const scale = Math.min(1, maxSide / longest);
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve(String(reader.result));
+            return;
+          }
+          ctx.fillStyle = '#FAF9F6';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        } catch {
+          resolve(String(reader.result));
+        }
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 /** 이미 dataURL 문자열 → 리사이즈 JPEG data URL (보드 저장용으로 가볍게) */
 export function compressDataUrl(dataUrl: string, maxW = 900, quality = 0.82): Promise<string> {
   return new Promise((resolve) => {

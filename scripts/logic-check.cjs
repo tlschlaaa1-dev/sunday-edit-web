@@ -22,6 +22,7 @@ const files = [
   'src/lib/looks.ts',
   'src/lib/storage.ts',
   'src/lib/closet.ts',
+  'src/lib/inspiration.ts',
   'src/lib/outfitSuggest.ts',
   'src/data/stylingRules.ts',
 ];
@@ -48,6 +49,7 @@ const weather = require(path.join(out, 'src/lib/weather.js'));
 const cfg = require(path.join(out, 'src/lib/appConfig.js'));
 const closet = require(path.join(out, 'src/lib/closet.js'));
 const outfit = require(path.join(out, 'src/lib/outfitSuggest.js'));
+const inspiration = require(path.join(out, 'src/lib/inspiration.js'));
 
 let failed = 0;
 const ok = (name, cond, extra) => {
@@ -582,6 +584,63 @@ ok(
   outfit.suggestOutfits('closet_only', closetPool, surgeryCtx).every((c) => c.mode === 'closet_only') &&
     outfit.suggestOutfits('mix', closetPool, surgeryCtx).every((c) => c.mode === 'mix') &&
     outfit.suggestOutfits('app_only', closetPool, surgeryCtx).every((c) => c.mode === 'app_only')
+);
+
+// ── 내 취향 스크랩 (스타일 프로필 > 좋아하는 코디 사진) ──
+// localStorage 별도 키(sunday-edit:inspiration)에 최대 12장 · 사진만 올려도 바로 저장
+const sampleScraps = [
+  { id: 's1', src: 'data:image/jpeg;base64,AAA', note: '  캐시미어  코트 핏  ', createdAt: '2026-12-25T00:00:00.000Z' },
+  { id: 's2', src: 'data:image/png;base64,BBB', note: 'x'.repeat(80) },
+  { id: 'bad1', src: 'https://example.com/a.jpg', note: '외부 URL' },
+  { id: 'bad2', note: '사진 없음' },
+  null,
+];
+const scraps = inspiration.normalizeInspirationImages(sampleScraps);
+ok(
+  '취향 스크랩: 최대 12장 · 이미지 data URL만 유지 · 메모 정리(공백 정돈·40자 제한) · 잘못된 항목 제거',
+  inspiration.INSPIRATION_MAX === 12 &&
+    inspiration.INSPIRATION_MAX_SIDE === 640 &&
+    inspiration.INSPIRATION_JPEG_QUALITY === 0.72 &&
+    scraps.length === 2 &&
+    scraps[0].id === 's1' &&
+    scraps[0].note === '캐시미어 코트 핏' &&
+    scraps[1].note.length === 40,
+  `${scraps.length}장 · ${scraps.map((s) => s.note.length).join('/')}`
+);
+const manyScraps = inspiration.normalizeInspirationImages(
+  Array.from({ length: 20 }, (_, i) => ({ id: `m${i}`, src: `data:image/jpeg;base64,${i}`, note: '' }))
+);
+ok('취향 스크랩: 20장을 넣어도 12장까지만 보관', manyScraps.length === 12, manyScraps.length);
+ok(
+  '취향 스크랩: 카운트 라벨 "N / 12" · 남은 장수 · 빈/잘못된 저장값 안전 처리',
+  inspiration.inspirationCountLabel(3) === '3 / 12' &&
+    inspiration.inspirationCountLabel(99) === '12 / 12' &&
+    inspiration.inspirationCountLabel(-1) === '0 / 12' &&
+    inspiration.inspirationRemaining(10) === 2 &&
+    inspiration.normalizeInspirationImages(null).length === 0 &&
+    inspiration.normalizeInspirationImages('이상한값').length === 0,
+  inspiration.inspirationCountLabel(3)
+);
+const scrapBlock = inspiration.buildInspirationPromptBlock(scraps);
+ok(
+  '취향 스크랩: AI 프롬프트 블록에 장수·메모 포함 · 빈 목록이면 빈 문자열',
+  scrapBlock.includes('2 inspiration photos') &&
+    scrapBlock.includes('캐시미어 코트 핏') &&
+    inspiration.buildInspirationPromptBlock([]) === '',
+  scrapBlock.split('\n')[0]
+);
+ok(
+  '기존 스타일 프로필과 분리: normalizeProfile 은 취향 스크랩 키를 넣지 않고 기존 저장값을 그대로 둔다',
+  !('inspirationImages' in profile.normalizeProfile({ ...profile.DEFAULT_PROFILE, inspirationImages: ['x'] })) &&
+    JSON.stringify(profile.normalizeProfile(profile.DEFAULT_PROFILE)) === JSON.stringify(profile.DEFAULT_PROFILE) &&
+    JSON.stringify(profile.normalizeProfile(multiProfile)) === JSON.stringify(multiProfile),
+  Object.keys(profile.normalizeProfile({ ...profile.DEFAULT_PROFILE, inspirationImages: ['x'] })).join(',')
+);
+ok(
+  '코디 제안 컨텍스트에 취향 스크랩 장수(선택)를 실어도 기존 추천이 그대로다',
+  JSON.stringify(outfit.suggestOutfits('app_only', closetPool, { ...surgeryCtx, inspirationCount: 3 }, 3).map((c) => c.imgKey)) ===
+    JSON.stringify(outfit.suggestOutfits('app_only', closetPool, surgeryCtx, 3).map((c) => c.imgKey)),
+  outfit.suggestOutfits('app_only', closetPool, { ...surgeryCtx, inspirationCount: 3 }, 3)[0].imgKey
 );
 
 console.log(failed === 0 ? '\nALL LOGIC CHECKS PASSED' : `\n${failed} CHECK(S) FAILED`);

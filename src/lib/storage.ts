@@ -11,6 +11,8 @@ export const STORAGE_KEYS = {
   customSchedules: 'sunday-edit:custom-schedules',
   closetCustom: 'sunday-edit:closet-custom',
   closetDeleted: 'sunday-edit:closet-deleted',
+  /** 내 취향 스크랩(스타일 프로필 > 좋아하는 코디 사진) — 프로필 키와 분리해 기존 저장값을 건드리지 않는다 */
+  inspiration: 'sunday-edit:inspiration',
   activeTab: 'sunday-edit:active-tab',
 } as const;
 

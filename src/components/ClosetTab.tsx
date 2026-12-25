@@ -114,6 +114,7 @@ export default function ClosetTab() {
     boards,
     addBoard,
     removeBoard,
+    inspirationImages,
     showToast,
     openLightbox,
     hydrated,
@@ -624,6 +625,7 @@ export default function ClosetTab() {
                 내 프로필 반영: {profile.height}cm · {profile.weightKg}kg · {profile.shoeSize}mm ·{' '}
                 {selectedAge.label} · {bodyLabel(profile.body)} · {styleListLabel(profile.styles)} ·{' '}
                 {colorListLabel(profile.colors)}
+                {inspirationImages.length > 0 ? ` · 취향 스크랩 ${inspirationImages.length}장` : ''}
               </p>
 
               <div className="border-t border-[var(--rule)] pt-2.5">

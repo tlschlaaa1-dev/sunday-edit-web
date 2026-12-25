@@ -13,9 +13,15 @@ import {
 import { FREE_CREDITS } from '@/lib/appConfig';
 import { DEFAULT_PROFILE, normalizeProfile } from '@/lib/profile';
 import { SCHEDULE_OPTIONS } from '@/lib/looks';
+import {
+  INSPIRATION_MAX,
+  normalizeInspirationImages,
+  normalizeInspirationNote,
+} from '@/lib/inspiration';
 import { STORAGE_KEYS, readJSON, writeJSON } from '@/lib/storage';
 import type {
   DayPlan,
+  InspirationImage,
   LightboxState,
   MoodId,
   Profile,
@@ -35,11 +41,25 @@ export interface ToastState {
   message: string;
 }
 
+export interface InspirationAddResult {
+  /** localStorage 저장까지 성공했는지 (용량 초과 시 false) */
+  ok: boolean;
+  /** 실제로 새로 추가된 장수 */
+  added: number;
+  /** 추가 후 전체 장수 */
+  total: number;
+}
+
 export interface AppContextValue {
   hydrated: boolean;
   // 프로필
   profile: Profile;
   updateProfile: (patch: Partial<Profile>) => void;
+  // 내 취향 스크랩 (스타일 프로필 > 좋아하는 코디 사진, 최대 12장)
+  inspirationImages: InspirationImage[];
+  addInspirationImages: (items: InspirationImage[]) => InspirationAddResult;
+  updateInspirationNote: (id: string, note: string) => void;
+  removeInspirationImage: (id: string) => void;
   // 날짜별 코디 계획 (주간 에딧 일정 + 코디 캘린더가 함께 사용)
   plans: Record<string, DayPlan>;
   updatePlan: (dateKey: string, patch: Partial<DayPlan>) => void;
@@ -83,6 +103,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [likes, setLikes] = useState<Record<string, boolean>>({});
   const [credits, setCredits] = useState<number>(FREE_CREDITS);
   const [boards, setBoards] = useState<SavedBoard[]>([]);
+  const [inspirationImages, setInspirationImages] = useState<InspirationImage[]>([]);
   const [customSchedules, setCustomSchedules] = useState<ScheduleOption[]>([]);
   const [activeTab, setActiveTabState] = useState<TabId>('weekly');
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -109,6 +130,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setCredits(safeCredits);
 
     setBoards(readJSON<SavedBoard[]>(STORAGE_KEYS.boards, []));
+    setInspirationImages(normalizeInspirationImages(readJSON<unknown>(STORAGE_KEYS.inspiration, [])));
     setCustomSchedules(readJSON<ScheduleOption[]>(STORAGE_KEYS.customSchedules, []));
 
     // PWA 바로가기(?tab=closet 등) → 그 탭으로 열기, 아니면 마지막 탭 복원
@@ -143,6 +165,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [hydrated, boards]);
 
   useEffect(() => {
+    if (hydrated) writeJSON(STORAGE_KEYS.inspiration, inspirationImages);
+  }, [hydrated, inspirationImages]);
+
+  useEffect(() => {
     if (hydrated) writeJSON(STORAGE_KEYS.customSchedules, customSchedules);
   }, [hydrated, customSchedules]);
 
@@ -164,6 +190,44 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const updatePlan = useCallback((dateKey: string, patch: Partial<DayPlan>) => {
     setPlans((prev) => ({ ...prev, [dateKey]: { ...prev[dateKey], ...patch } }));
   }, []);
+
+  /** 내 취향 스크랩 — 최대 12장까지 추가. 저장 공간이 부족하면 상태를 바꾸지 않고 ok:false */
+  const addInspirationImages = useCallback(
+    (items: InspirationImage[]): InspirationAddResult => {
+      const current = inspirationImages;
+      const room = Math.max(0, INSPIRATION_MAX - current.length);
+      if (room === 0) return { ok: true, added: 0, total: current.length };
+      const next = normalizeInspirationImages([...current, ...items]).slice(0, INSPIRATION_MAX);
+      const added = next.length - current.length;
+      if (added <= 0) return { ok: true, added: 0, total: current.length };
+      if (!writeJSON(STORAGE_KEYS.inspiration, next)) {
+        return { ok: false, added: 0, total: current.length };
+      }
+      setInspirationImages(next);
+      return { ok: true, added, total: next.length };
+    },
+    [inspirationImages]
+  );
+
+  const updateInspirationNote = useCallback(
+    (id: string, note: string) => {
+      const clean = normalizeInspirationNote(note);
+      const next = inspirationImages.map((img) => (img.id === id ? { ...img, note: clean } : img));
+      if (!writeJSON(STORAGE_KEYS.inspiration, next)) return;
+      setInspirationImages(next);
+    },
+    [inspirationImages]
+  );
+
+  const removeInspirationImage = useCallback(
+    (id: string) => {
+      const next = inspirationImages.filter((img) => img.id !== id);
+      if (next.length === inspirationImages.length) return;
+      if (!writeJSON(STORAGE_KEYS.inspiration, next)) return;
+      setInspirationImages(next);
+    },
+    [inspirationImages]
+  );
 
   const clearPlan = useCallback((dateKey: string) => {
     setPlans((prev) => {
@@ -243,6 +307,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       hydrated,
       profile,
       updateProfile,
+      inspirationImages,
+      addInspirationImages,
+      updateInspirationNote,
+      removeInspirationImage,
       plans,
       updatePlan,
       clearPlan,
@@ -268,6 +336,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       hydrated,
       profile,
       updateProfile,
+      inspirationImages,
+      addInspirationImages,
+      updateInspirationNote,
+      removeInspirationImage,
       plans,
       updatePlan,
       clearPlan,

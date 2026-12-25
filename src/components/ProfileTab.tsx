@@ -1,7 +1,17 @@
 'use client';
 
+import { useState, type ChangeEvent } from 'react';
 import { useApp } from './AppProvider';
+import { CameraIcon, PlusIcon, XIcon } from './icons';
 import { APP_NAME, APP_TAGLINE, APP_VERSION, FREE_CREDITS } from '@/lib/appConfig';
+import {
+  INSPIRATION_JPEG_QUALITY,
+  INSPIRATION_MAX,
+  INSPIRATION_MAX_SIDE,
+  inspirationCountLabel,
+  inspirationRemaining,
+} from '@/lib/inspiration';
+import { compressFileToDataUrlMaxSide } from '@/lib/image';
 import {
   BODY_OPTIONS,
   COLOR_OPTIONS,
@@ -16,17 +26,102 @@ import {
   styleListLabel,
 } from '@/lib/profile';
 import { AGE_GROUPS, ageGroupPreset, stylingRulebookStats } from '@/data/stylingRules';
-import type { AgeGroupId, BodyId, ColorToneId, StylePrefId } from '@/lib/types';
+import type { AgeGroupId, BodyId, ColorToneId, InspirationImage, StylePrefId } from '@/lib/types';
 
 // ─────────────────────────────────────────────────────────────
 // 탭 4 · 내 프로필
 // 키 · 몸무게 · 신발 사이즈 · 연령대 · 체형(6종) ·
 // 평소 스타일(8종, 중복 선택) · 선호 색상(5종, 중복 선택) ·
+// 내 취향 스크랩(좋아하는 코디 사진 최대 12장) ·
 // 크레딧 잔여량 (가입 시 무료 7회)
 // ─────────────────────────────────────────────────────────────
 
 export default function ProfileTab() {
-  const { profile, updateProfile, credits, hydrated, showToast } = useApp();
+  const {
+    profile,
+    updateProfile,
+    inspirationImages,
+    addInspirationImages,
+    updateInspirationNote,
+    removeInspirationImage,
+    openLightbox,
+    credits,
+    hydrated,
+    showToast,
+  } = useApp();
+
+  /** 내 취향 스크랩 — 사진을 640px JPEG로 줄여 바로 저장하는 처리 중 상태 */
+  const [scrapBusy, setScrapBusy] = useState(false);
+
+  const handleInspirationFiles = async (e: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = ''; // 같은 사진을 다시 골라도 동작하게
+    if (files.length === 0 || scrapBusy) return;
+
+    const room = inspirationRemaining(inspirationImages.length);
+    if (room <= 0) {
+      showToast(`내 취향 스크랩은 최대 ${INSPIRATION_MAX}장까지 저장할 수 있어요`);
+      return;
+    }
+    const imageFiles = files.filter((f) => f.type.startsWith('image/'));
+    if (imageFiles.length === 0) {
+      showToast('이미지 파일만 올릴 수 있어요');
+      return;
+    }
+    const picked = imageFiles.slice(0, room);
+    const overflow = files.length - picked.length;
+
+    setScrapBusy(true);
+    try {
+      const now = Date.now();
+      const created: InspirationImage[] = [];
+      for (let i = 0; i < picked.length; i++) {
+        try {
+          const src = await compressFileToDataUrlMaxSide(
+            picked[i],
+            INSPIRATION_MAX_SIDE,
+            INSPIRATION_JPEG_QUALITY
+          );
+          if (src.startsWith('data:image/')) {
+            created.push({
+              id: `scrap_${now}_${i}_${Math.random().toString(36).slice(2, 7)}`,
+              src,
+              note: '',
+              createdAt: new Date().toISOString(),
+            });
+          }
+        } catch {
+          // 읽지 못한 사진은 건너뛴다
+        }
+      }
+      if (created.length === 0) {
+        showToast('사진을 불러오지 못했어요. 다른 사진으로 다시 시도해 주세요.');
+        return;
+      }
+      const res = addInspirationImages(created);
+      if (!res.ok) {
+        showToast('저장 공간이 부족해요. 스크랩 사진 몇 장을 삭제한 뒤 다시 시도해 주세요.');
+        return;
+      }
+      const skipped = picked.length - res.added;
+      if (overflow > 0 || skipped > 0) {
+        showToast(`${res.added}장 저장 · 최대 ${INSPIRATION_MAX}장까지만 담을 수 있어요`);
+      } else {
+        showToast(`취향 스크랩에 ${res.added}장을 저장했어요`);
+      }
+    } finally {
+      setScrapBusy(false);
+    }
+  };
+
+  const handleRemoveInspiration = (img: InspirationImage, index: number) => {
+    removeInspirationImage(img.id);
+    showToast(`취향 스크랩 ${index + 1}번 사진을 삭제했어요`);
+  };
+
+  const handleInspirationNote = (id: string, value: string) => {
+    updateInspirationNote(id, value);
+  };
 
   const creditsShown = hydrated ? credits : FREE_CREDITS;
   const used = Math.max(0, FREE_CREDITS - creditsShown);
@@ -317,6 +412,117 @@ export default function ProfileTab() {
           </div>
         </div>
 
+        {/* 내 취향 스크랩 — 좋아하는 코디 사진으로 취향 기록 */}
+        <div className="border-b border-[var(--rule)] pb-5">
+          <div className="mb-2 flex items-baseline justify-between gap-2">
+            <span className="font-display text-[16px] font-bold">내 취향 스크랩</span>
+            <span className="font-serif text-[15px] text-[var(--accent)]">
+              {inspirationCountLabel(inspirationImages.length)}
+            </span>
+          </div>
+          <p className="text-[12.5px] leading-snug text-[var(--ink-soft)]">
+            말로 설명하기 어려웠던 스타일, 좋아하는 코디 사진을 올려 두면 AI가 취향을 파악해 코디
+            제안에 반영해요.
+          </p>
+
+          {inspirationImages.length === 0 ? (
+            <div className="mt-3 rounded-sm border-[1.5px] border-dashed border-[var(--rule-strong)] bg-[var(--surface)] px-4 py-5 text-center">
+              <p className="font-serif text-[15px] font-semibold text-[var(--ink-soft)]">
+                아직 스크랩한 사진이 없어요
+              </p>
+              <p className="mt-1 text-[12px] leading-snug text-[var(--ink-muted)]">
+                마음에 든 옷차림·코디 사진을 최대 {INSPIRATION_MAX}장까지 모아 보세요.
+              </p>
+            </div>
+          ) : (
+            <div
+              className="mt-3 grid grid-cols-3 gap-1.5"
+              role="list"
+              aria-label="내 취향 스크랩 사진"
+            >
+              {inspirationImages.map((img, idx) => (
+                <div
+                  key={img.id}
+                  role="listitem"
+                  className="relative flex min-w-0 flex-col overflow-hidden border border-[var(--rule)] bg-[var(--surface)]"
+                >
+                  <div className="relative aspect-[3/4] w-full overflow-hidden bg-[var(--surface-alt)]">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openLightbox(img.src, img.note || `내 취향 스크랩 ${idx + 1}`)
+                      }
+                      className="block h-full w-full cursor-zoom-in"
+                      aria-label={`취향 스크랩 ${idx + 1}${img.note ? ` · ${img.note}` : ''} 크게 보기`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={img.src}
+                        alt={img.note || `내 취향 스크랩 ${idx + 1}`}
+                        className="h-full w-full object-cover"
+                      />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveInspiration(img, idx)}
+                      aria-label={`취향 스크랩 ${idx + 1} 삭제`}
+                      className="absolute right-1 top-1 inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--rule)] bg-[rgba(255,253,249,0.92)] text-[#141311]"
+                    >
+                      <XIcon className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    defaultValue={img.note}
+                    maxLength={40}
+                    placeholder="한 줄 메모 (선택)"
+                    aria-label={`취향 스크랩 ${idx + 1} 한 줄 메모`}
+                    onBlur={(e) => handleInspirationNote(img.id, e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') e.currentTarget.blur();
+                    }}
+                    className="w-full border-t border-[var(--rule)] bg-transparent px-1.5 py-1.5 text-[11px] leading-tight placeholder:text-[var(--ink-muted)] focus:bg-[var(--surface-alt)] focus:outline-none"
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {inspirationImages.length < INSPIRATION_MAX ? (
+            <label
+              htmlFor="inspiration-file-input"
+              className="mt-2.5 flex min-h-[58px] cursor-pointer items-center justify-between gap-3 border-[1.5px] border-dashed border-[var(--rule-strong)] bg-[var(--surface)] px-4 py-3 active:bg-[var(--surface-alt)]"
+            >
+              <span className="flex min-w-0 items-center gap-3">
+                <CameraIcon className="h-[20px] w-[20px] shrink-0 text-[var(--accent)]" />
+                <span className="min-w-0">
+                  <span className="block text-[14.5px] font-semibold">
+                    {scrapBusy ? '사진 준비 중…' : '좋아하는 코디 사진 올리기'}
+                  </span>
+                  <span className="block text-[12px] text-[var(--ink-muted)]">
+                    여러 장 선택 가능 · 사진만 올리면 바로 저장 · 남은{' '}
+                    {inspirationRemaining(inspirationImages.length)}장
+                  </span>
+                </span>
+              </span>
+              <PlusIcon className="h-[18px] w-[18px] shrink-0 text-[var(--ink-muted)]" />
+            </label>
+          ) : (
+            <p className="mt-2.5 rounded-sm border border-[var(--rule)] bg-[var(--surface-alt)] px-3 py-2.5 text-center text-[12px] text-[var(--ink-soft)]">
+              최대 {INSPIRATION_MAX}장을 모두 담았어요. 새 사진을 넣으려면 한 장을 삭제해 주세요.
+            </p>
+          )}
+          <input
+            id="inspiration-file-input"
+            type="file"
+            accept="image/*"
+            multiple
+            className="hidden"
+            disabled={scrapBusy || inspirationImages.length >= INSPIRATION_MAX}
+            onChange={handleInspirationFiles}
+          />
+        </div>
+
         {/* 크레딧 잔여량 */}
         <div className="border border-[var(--rule-strong)] bg-[var(--surface)] p-4">
           <div className="flex items-start justify-between gap-3">
@@ -368,6 +574,9 @@ export default function ProfileTab() {
           </div>
           <div className="mt-0.5 text-[var(--ink-soft)]">
             선호 색상: {colorListLabel(profile.colors)}
+          </div>
+          <div className="mt-0.5 text-[var(--ink-soft)]">
+            내 취향 스크랩: {inspirationCountLabel(inspirationImages.length)}
           </div>
         </div>
 
