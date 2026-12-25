@@ -78,7 +78,10 @@ const CATEGORY_PROMPT: Record<string, string> = {
   outer: 'the uploaded photo shows an outerwear piece — make it the hero outer layer',
   top: 'the uploaded photo shows a top or knit — make it the hero inner/top piece',
   bottom: 'the uploaded photo shows a bottom (trousers, skirt or denim) — make it the hero bottom piece',
-  acc: 'the uploaded photo shows a shoe, bag or accessory — make it the hero accessory and build the outfit around its tone',
+  shoes: 'the uploaded photo shows shoes or boots — make them the hero footwear and build the outfit around their tone',
+  bag: 'the uploaded photo shows a bag — make it the hero bag and build the outfit around its tone',
+  jewelry: 'the uploaded photo shows jewelry (necklace, earrings, ring, bracelet or watch) — style it as the hero accent near the face and build the outfit around its tone',
+  props: 'the uploaded photo shows a fashion accessory such as a hat, scarf, muffler, belt, sunglasses or socks — style it as the hero accessory and build the outfit around its tone',
 };
 
 interface RuntimeConfig {
@@ -201,9 +204,13 @@ function validateImage(buffer: Buffer, mimeTypeRaw: string): string | null {
   return null;
 }
 
+const VALID_CATEGORIES = ['outer', 'top', 'bottom', 'shoes', 'bag', 'jewelry', 'props'];
+
 function normalizeCategory(raw: unknown): string {
   const value = String(raw || '').trim().toLowerCase();
-  return ['outer', 'top', 'bottom', 'acc'].includes(value) ? value : 'outer';
+  // 예전 '슈즈·소품'(acc) 분류로 들어온 요청은 잡화 묶음인 소품으로 처리
+  if (value === 'acc') return 'props';
+  return VALID_CATEGORIES.includes(value) ? value : 'outer';
 }
 
 /** 프로필 원본값을 항상 새 스타일 프로필 형태로 정규화한다 */

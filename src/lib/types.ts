@@ -5,7 +5,10 @@
 export type DayId = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
 export type WeatherGlyph = 'sun' | 'cloud' | 'droplet' | 'snow';
 export type Silhouette = 'coat' | 'jacket' | 'puffer';
-export type Category = 'outer' | 'top' | 'bottom' | 'acc';
+/** 옷장 분류 7종 — 아우터·상의·하의·슈즈·가방·주얼리·소품(모자·목도리·벨트·선글라스·스카프·양말 등) */
+export type Category = 'outer' | 'top' | 'bottom' | 'shoes' | 'bag' | 'jewelry' | 'props';
+/** 예전 버전 localStorage 호환용 분류 키 — '슈즈·소품' 합쳐진 분류 (이름 키워드로 새 분류에 매핑) */
+export type LegacyCategory = 'acc';
 export type TabId = 'weekly' | 'calendar' | 'closet' | 'profile';
 
 export type MoodId = 'formal' | 'point' | 'evening' | 'casual';

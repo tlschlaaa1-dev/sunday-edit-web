@@ -479,7 +479,7 @@ export default function CalendarTab() {
           {suggestions.length === 0 ? (
             <div className="mt-2.5 rounded-sm border-[1.5px] border-dashed border-[var(--rule-strong)] px-3 py-4 text-center">
               <p className="text-[12.5px] leading-snug text-[var(--ink-soft)]">
-                내 옷장에 옷이 없어요. 상의·하의·아우터·슈즈·소품을 먼저 올려 주세요.
+                내 옷장에 옷이 없어요. 아우터·상의·하의·슈즈·가방·주얼리·소품을 먼저 올려 주세요.
               </p>
               <button
                 type="button"

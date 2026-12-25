@@ -226,12 +226,65 @@ const r1 = rules.selectStylingRules({
 });
 ok('블루종 outer → R01 최우선', r1[0].id === 'R01', r1.map((r) => r.id).join(','));
 const r2 = rules.selectStylingRules({
+  category: 'shoes',
+  garmentLabel: '스니커즈.jpg',
+  occasion: 'brunch',
+  month: 4,
+});
+ok('스니커즈(shoes) → R02 선택', r2.some((r) => r.id === 'R02'), r2.map((r) => r.id).join(','));
+const r2Legacy = rules.selectStylingRules({
   category: 'acc',
   garmentLabel: '스니커즈.jpg',
   occasion: 'brunch',
   month: 4,
 });
-ok('스니커즈 → R02 선택', r2.some((r) => r.id === 'R02'), r2.map((r) => r.id).join(','));
+ok('예전 acc 분류 요청 → 슈즈 룰 R02 유지', r2Legacy.some((r) => r.id === 'R02'), r2Legacy.map((r) => r.id).join(','));
+
+// ── 옷장 분류 7종 분리 (아우터·상의·하의·슈즈·가방·주얼리·소품) ──
+ok(
+  '분류 순서 7종: 아우터·상의·하의·슈즈·가방·주얼리·소품',
+  closet.CATEGORY_ORDER.join(',') === 'outer,top,bottom,shoes,bag,jewelry,props' &&
+    closet.CATEGORY_ORDER.map((c) => closet.CAT_LABELS[c]).join('·') ===
+      '아우터·상의·하의·슈즈·가방·주얼리·소품',
+  closet.CATEGORY_ORDER.map((c) => closet.CAT_LABELS[c]).join('·')
+);
+ok(
+  '기본 카탈로그 재배정: 토트백→가방 · 슬링백 힐→슈즈 · 머플러→소품 · 앵클 부츠→슈즈 · 뮬→슈즈',
+  closet.SEEDED_CLOSET.find((i) => i.id === 'cat-a1').category === 'bag' &&
+    closet.SEEDED_CLOSET.find((i) => i.id === 'cat-a2').category === 'shoes' &&
+    closet.SEEDED_CLOSET.find((i) => i.id === 'cat-a3').category === 'props' &&
+    closet.SEEDED_CLOSET.find((i) => i.id === 'cat-a4').category === 'shoes' &&
+    closet.SEEDED_CLOSET.find((i) => i.id === 'seed-fur').category === 'shoes' &&
+    closet.SEEDED_CLOSET.every((i) => closet.CATEGORY_ORDER.includes(i.category)),
+  closet.SEEDED_CLOSET.filter((i) => ['bag', 'shoes', 'props'].includes(i.category))
+    .map((i) => `${i.name}:${i.category}`)
+    .join(' | ')
+);
+ok(
+  '예전 acc 저장 옷 → 이름 키워드로 재분류 (토트백→가방, 부츠/힐/뮬→슈즈, 머플러→소품, 목걸이→주얼리, 모자→소품)',
+  closet.normalizeClosetCategory('acc', '에스프레소 레더 토트백') === 'bag' &&
+    closet.normalizeClosetCategory('acc', '블랙 첼시 앵클 부츠') === 'shoes' &&
+    closet.normalizeClosetCategory('acc', '에스프레소 슬링백 힐') === 'shoes' &&
+    closet.normalizeClosetCategory('acc', '퍼 벨벳 뮬 코디') === 'shoes' &&
+    closet.normalizeClosetCategory('acc', '버건디 캐시미어 머플러') === 'props' &&
+    closet.normalizeClosetCategory('acc', '골드 볼 목걸이') === 'jewelry' &&
+    closet.normalizeClosetCategory('acc', '블랙 버킷햇 모자') === 'props' &&
+    closet.normalizeClosetCategory('acc', '이름 모를 잡화') === 'props' &&
+    closet.normalizeClosetCategory('shoes', '아무 이름') === 'shoes' &&
+    closet.normalizeClosetCategory('props', '가방 고리형 키링') === 'props',
+  ['토트백', '앵클 부츠', '슬링백 힐', '뮬', '머플러', '목걸이', '모자', '잡화'].map((n) => closet.normalizeClosetCategory('acc', n)).join(',')
+);
+ok(
+  'normalizeClosetItems: 예전 acc 로 저장된 항목을 새 분류로 바꿔 준다',
+  closet
+    .normalizeClosetItems([
+      { id: 'x1', source: 'owned', category: 'acc', name: '카멜 토트백', image: '', hex: '' },
+      { id: 'x2', source: 'owned', category: 'acc', name: '실버 귀걸이', image: '', hex: '' },
+      { id: 'x3', source: 'owned', category: 'acc', name: '니트 머플러', image: '', hex: '' },
+    ])
+    .map((i) => i.category)
+    .join(',') === 'bag,jewelry,props'
+);
 const r3 = rules.selectStylingRules({
   category: 'outer',
   garmentLabel: '트위드 자켓.jpg',

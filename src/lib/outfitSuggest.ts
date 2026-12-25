@@ -14,7 +14,7 @@ import {
 
 // ─────────────────────────────────────────────────────────────
 // 코디 캘린더 — '코디 제안 바로 받기' 3모드 추천 엔진
-//   ① closet_only : 내 옷장(owned + 기본 catalog)만으로 상의·하의·아우터·슈즈·소품 조합
+//   ① closet_only : 내 옷장(owned + 기본 catalog)만으로 아우터·상의·하의·슈즈·가방·주얼리·소품 조합
 //   ② mix         : 내 옷장 아이템 1벌을 중심(고정)으로 앱 카탈로그·룩북을 섞은 코디
 //   ③ app_only    : 앱 룩북·분위기 + 메모 키워드로 새 풀코디
 // 메모/제목에 '캐주얼·안경·편한·병원·수술' 같은 키워드가 있으면 편안한 아이템에 가중치.
@@ -384,14 +384,20 @@ function clampTitle(t: string): string {
   return t.length > 22 ? t.slice(0, 22).trim() : t;
 }
 
-const CLOSET_SLOTS: Category[] = ['outer', 'top', 'bottom', 'acc'];
+const CLOSET_SLOTS: Category[] = ['outer', 'top', 'bottom', 'shoes', 'bag', 'jewelry', 'props'];
 
 const CLOSET_ROLE: Record<Category, string> = {
   outer: '아우터',
   top: '상의',
   bottom: '하의',
-  acc: '슈즈·소품',
+  shoes: '슈즈',
+  bag: '가방',
+  jewelry: '주얼리',
+  props: '소품',
 };
+
+/** 7개 분류 조합의 폭발을 막으려고 분류마다 점수 상위 3개만 후보로 남긴다 */
+const MAX_OPTIONS_PER_SLOT = 3;
 
 const TONE_LOOK: Record<OutfitTone, DayId> = {
   comfort: 'sun',
@@ -449,7 +455,12 @@ export function suggestFromCloset(
 
   const slots = CLOSET_SLOTS.map((cat) => ({
     cat,
-    list: pool.filter((i) => i.category === cat),
+    list: pool
+      .filter((i) => i.category === cat)
+      .map((it) => ({ it, s: scoreItem(it, tone, seed) }))
+      .sort((a, b) => b.s - a.s)
+      .slice(0, MAX_OPTIONS_PER_SLOT)
+      .map((x) => x.it),
   })).filter((s) => s.list.length > 0);
   if (slots.length === 0) return [];
 
@@ -463,7 +474,6 @@ export function suggestFromCloset(
           score += harmonyScore(cur[i].hex, cur[j].hex) * 0.8;
         }
       }
-      if (cur.length === CLOSET_SLOTS.length) score += 0.6;
       combos.push({ score, items: [...cur] });
       return;
     }
@@ -517,7 +527,8 @@ function lookbookFallback(category: Category, tone: OutfitTone): ClosetItem {
     if (category === 'outer') name = look.pieces.find((p) => p.role === '아우터')?.name || '';
     else if (category === 'top') name = look.pieces.find((p) => p.role === '이너')?.name || '';
     else if (category === 'bottom') name = look.pieces.find((p) => p.role === '하의')?.name || '';
-    else name = look.pieces.find((p) => p.role === '슈즈')?.name || '';
+    else if (category === 'shoes') name = look.pieces.find((p) => p.role === '슈즈')?.name || '';
+    else name = look.pieces.find((p) => p.role === '포인트')?.name || '';
   }
   return {
     id: `look:${tone}:${category}`,
@@ -547,7 +558,15 @@ export function suggestMix(
   const seed = hashStr(`${ctx.dateKey || 'sunday'}:mix`);
   const catalogPool = items.filter((i) => i.source === 'catalog');
 
-  const catWeight: Record<Category, number> = { top: 2.2, outer: 1.4, bottom: 1.0, acc: 0.6 };
+  const catWeight: Record<Category, number> = {
+    top: 2.2,
+    outer: 1.4,
+    bottom: 1.0,
+    shoes: 0.9,
+    bag: 0.8,
+    jewelry: 0.5,
+    props: 0.5,
+  };
   const anchorRanked = pool
     .map((it) => ({
       it,

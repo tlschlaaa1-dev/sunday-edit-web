@@ -21,10 +21,12 @@ import {
 } from '@/lib/appConfig';
 import {
   CATEGORY_ORDER,
+  CAT_HINTS,
   CAT_LABELS,
   CLOSET_UPDATED_EVENT,
   SEEDED_CLOSET,
   guessCategoryFromName,
+  normalizeClosetItems,
 } from '@/lib/closet';
 import { bodyLabel, colorListLabel, styleListLabel } from '@/lib/profile';
 import { SCHEDULE_OPTIONS } from '@/lib/looks';
@@ -145,7 +147,8 @@ export default function ClosetTab() {
   const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
-    setCustomItems(readJSON<ClosetItem[]>(STORAGE_KEYS.closetCustom, []));
+    // 예전 '슈즈·소품'(acc) 분류로 저장된 옷은 읽을 때 새 분류(슈즈·가방·주얼리·소품)로 옮긴다
+    setCustomItems(normalizeClosetItems(readJSON<ClosetItem[]>(STORAGE_KEYS.closetCustom, [])));
     setDeletedSeeds(readJSON<string[]>(STORAGE_KEYS.closetDeleted, []));
   }, []);
 
@@ -857,6 +860,11 @@ export default function ClosetTab() {
             ))}
           </select>
         </div>
+        {CAT_HINTS[uploadCategory] && (
+          <p className="px-5 pt-1.5 text-[11.5px] leading-snug text-[var(--ink-muted)]">
+            {CAT_LABELS[uploadCategory]}에는 {CAT_HINTS[uploadCategory]}이 들어가요
+          </p>
+        )}
 
         <label
           htmlFor="closet-file-input"
@@ -972,15 +980,20 @@ export default function ClosetTab() {
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-2.5 px-5 py-3.5">
-          <div className="no-scrollbar flex min-w-0 gap-1.5 overflow-x-auto pb-0.5">
+        {/* 분류 필터 칩 — 좁은 화면에서 8개 칩이 잘리지 않게 가로 스크롤 */}
+        <div className="py-3.5">
+          <div
+            className="no-scrollbar flex flex-nowrap items-center gap-2 overflow-x-auto whitespace-nowrap px-5 pb-1"
+            role="group"
+            aria-label="옷 분류 필터"
+          >
             {(['all', ...CATEGORY_ORDER] as Filter[]).map((c) => (
               <button
                 key={c}
                 type="button"
                 onClick={() => setFilter(c)}
                 aria-pressed={filter === c}
-                className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-sm border px-3.5 text-[13px] ${
+                className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-sm border px-4 text-[13px] ${
                   filter === c
                     ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]'
                     : 'border-[var(--rule)] text-[var(--ink-soft)]'
@@ -990,6 +1003,11 @@ export default function ClosetTab() {
               </button>
             ))}
           </div>
+          {CAT_HINTS[filter as Category] && (
+            <p className="px-5 pt-1.5 text-[11.5px] leading-snug text-[var(--ink-muted)]">
+              {CAT_LABELS[filter as Category]}에는 {CAT_HINTS[filter as Category]}이 들어가요
+            </p>
+          )}
         </div>
 
         {subItems.length === 0 ? (

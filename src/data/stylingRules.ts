@@ -16,7 +16,7 @@
 //   title          : 사람이 읽는 공식 제목 (한국어)
 //   formula        : 한 줄 공식 (예: "블루종 + 와이드 아이보리 팬츠 → 아이보리 웨스턴 부츠")
 //   logic          : 왜 예쁜지 (스타일링 원리, 짧은 메모)
-//   heroCategories : 이 룰이 제안하는 주인공 옷 종류 ['outer'|'top'|'bottom'|'acc']
+//   heroCategories : 이 룰이 제안하는 주인공 옷 종류 ['outer'|'top'|'bottom'|'shoes'|'bag'|'jewelry'|'props']
 //   keywords       : 업로드 사진 이름/메모에서 찾을 단서 (예: '블루종', 'bomber')
 //   occasions      : 어울리는 일정 id (빈 배열 = 모든 일정) — daily/meeting/client/date/drinks/formal/brunch
 //   seasons        : ['spring'|'summer'|'autumn'|'winter'|'all']
@@ -27,7 +27,10 @@
 
 import type { AgeGroupId, StyleMoodId } from '@/lib/types';
 
-export type StylingCategory = 'outer' | 'top' | 'bottom' | 'acc';
+export type StylingCategory = 'outer' | 'top' | 'bottom' | 'shoes' | 'bag' | 'jewelry' | 'props';
+/** 예전 버전 클라이언트 호환용 — 슈즈·소품이 합쳐진 분류 */
+export const LEGACY_MERGED_STYLING_CATEGORY = 'acc';
+const ACCESSORY_STYLING_CATEGORIES: StylingCategory[] = ['shoes', 'bag', 'jewelry', 'props'];
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter' | 'all';
 export type { AgeGroupId, StyleMoodId };
 
@@ -292,7 +295,7 @@ export const STYLING_RULES: StylingRule[] = [
     title: '스니커즈 데일리 → 가방 컬러를 스니커즈 톤과 매칭',
     formula: '스니커즈 착용 시 → 가방 컬러를 스니커즈(또는 아우터) 톤과 맞춘다',
     logic: '편한 스니커즈를 신을 때 가방 색을 스니커즈와 같은 톤(화이트·베이지·블랙)으로 맞추면 캐주얼한 신발이 코디의 중심에서 자연스럽게 정리돼 통일감이 생긴다.',
-    heroCategories: ['acc', 'top', 'outer'],
+    heroCategories: ['shoes', 'bag', 'top', 'outer'],
     keywords: ['스니커즈', 'sneakers', '운동화', '데일리', '니트', '가디건'],
     occasions: ['daily', 'brunch', 'date'],
     seasons: ['all'],
@@ -364,7 +367,7 @@ export const STYLING_RULES: StylingRule[] = [
     title: '무채색 베이스 + 포인트 컬러는 한 군데만',
     formula: '카멜·차콜·아이보리 베이스 → 포인트 컬러 1개(가방·머플러·이어링 중 택 1)',
     logic: '고급스러운 룩의 핵심은 절제. 베이스는 무채색·뉴트럴로 깔고 포인트 컬러는 면적이 작은 소품 한 곳에만 쓴다.',
-    heroCategories: ['outer', 'top', 'bottom', 'acc'],
+    heroCategories: ['outer', 'top', 'bottom', 'shoes', 'bag', 'jewelry', 'props'],
     keywords: [],
     occasions: [],
     seasons: ['all'],
@@ -408,7 +411,7 @@ export const STYLING_RULES: StylingRule[] = [
     title: '비 오는 날 = 발수 숏패딩 + 발목이 떨어지는 핏 + 방수 부츠',
     formula: '비 예보 → 발수 아우터 + 테이퍼드 팬츠 + 방수 첼시 부츠',
     logic: '긴 와이드 팬츠는 밑단이 젖어 지저분해진다. 발목이 딱 떨어지는 핏에 방수 부츠를 신어 깔끔함을 유지한다.',
-    heroCategories: ['outer', 'acc'],
+    heroCategories: ['outer', 'shoes'],
     keywords: ['패딩', '방수', '비', '부츠', '비옷'],
     occasions: ['daily', 'meeting', 'client', 'drinks'],
     seasons: ['all'],
@@ -439,7 +442,7 @@ export const STYLING_RULES: StylingRule[] = [
     title: '가방·슈즈 톤 매칭의 기본 — 같은 톤이 가장 안정적',
     formula: '가방과 부츠(슈즈) 컬러를 같은 톤으로 맞춘다',
     logic: '가장 흔하게 쓰이지만 가장 강력한 공식. 슈즈와 가방이 같은 톤이면 어느 코디든 정돈돼 보인다. 예외는 R02(스니커즈 = 가방 톤 매칭).',
-    heroCategories: ['acc'],
+    heroCategories: ['shoes', 'bag'],
     keywords: ['가방', '백', '토트', '숄더백', '부츠', '슈즈'],
     occasions: [],
     seasons: ['all'],
@@ -452,7 +455,7 @@ export const STYLING_RULES: StylingRule[] = [
     title: '저녁 모임 = 어두운 톤 + 광택 포인트(이어링·클러치)',
     formula: '블랙/버건디 니트 + 다크 데님 → 드롭 이어링 & 미니 클러치',
     logic: '조명 아래서 살아나는 룩은 어두운 베이스에 광택 있는 액세서리 한두 가지를 더한다. 밝은 화이트 이너는 피하고 목선·귀걸이에 포인트를 둔다.',
-    heroCategories: ['outer', 'top', 'acc'],
+    heroCategories: ['outer', 'top', 'jewelry', 'bag'],
     keywords: ['니트', '블라우스', '레이스', '숏자켓', '클러치'],
     occasions: ['drinks', 'formal'],
     seasons: ['all'],
@@ -470,7 +473,7 @@ export const STYLING_RULES: StylingRule[] = [
     title: '격식·행사 = 얼굴 가까이에 반사광 소재(새틴·진주)',
     formula: '벨티드 울 코트 + 새틴/실크 원피스 → 진주 이어링 & 체인 클러치',
     logic: '사진에 가장 잘 나오는 조합은 얼굴 가까운 곳에 진주·새틴 같은 은은한 반사광 소재를 두는 것이다.',
-    heroCategories: ['outer', 'top', 'acc'],
+    heroCategories: ['outer', 'top', 'jewelry', 'bag'],
     keywords: ['원피스', '새틴', '실크', '코트', '드레스'],
     occasions: ['formal'],
     seasons: ['all'],
@@ -497,7 +500,7 @@ export const STYLING_RULES: StylingRule[] = [
     title: '포멀 · 클래식 — 블루종 × 정장 스커트 → 구두',
     formula: '블루종 + 정장 스커트(또는 센터프레스 슬랙스) → 구두 · 각 잡힌 탑핸들 백',
     logic: '같은 옷이라도 격식 있는 자리에서는 하의를 테일러드 스커트나 정장 슬랙스로, 신발은 가죽 구두로, 가방은 각 잡힌 탑핸들로 맞춰 정장 느낌을 낸다.',
-    heroCategories: ['outer', 'top', 'bottom', 'acc'],
+    heroCategories: ['outer', 'top', 'bottom', 'shoes', 'bag', 'jewelry'],
     keywords: ['블루종', 'blouson', 'bomber', '자켓', '재킷', '스커트', '정장', '슬랙스', '블레이저', '코트'],
     occasions: ['formal', 'meeting', 'client'],
     seasons: ['all'],
@@ -516,7 +519,7 @@ export const STYLING_RULES: StylingRule[] = [
     title: '세미 캐주얼 — 블루종 × 와이드 팬츠 → 웨스턴/앵클 부츠',
     formula: '블루종 + 하이웨이스트 와이드 팬츠 → 웨스턴/앵클 부츠 · 같은 톤 숄더백',
     logic: '격식과 캐주얼 사이의 균형. 와이드 팬츠로 비율을 살리고 웨스턴·앵클 부츠와 같은 톤의 가방으로 마무리하면 꾸민 듯 안 꾸민 듯 정돈돼 보인다.',
-    heroCategories: ['outer', 'top', 'bottom', 'acc'],
+    heroCategories: ['outer', 'top', 'bottom', 'shoes', 'bag'],
     keywords: ['블루종', 'blouson', 'bomber', '와이드', 'wide', '슬랙스', '팬츠', '부츠'],
     occasions: ['daily', 'date', 'brunch', 'client'],
     seasons: ['all'],
@@ -535,7 +538,7 @@ export const STYLING_RULES: StylingRule[] = [
     title: '캐주얼 — 블루종 × 트레이닝/조거 팬츠 → 스니커즈 · 가방 톤매칭',
     formula: '블루종 + 트레이닝/조거 팬츠(또는 릴랙스 데님) → 스니커즈 · 가방은 스니커즈 톤과 매칭',
     logic: '편한 트레이닝·조거 팬츠에 스니커즈를 신고 가방 색을 스니커즈와 같은 톤으로 맞추면 캐주얼이 흐트러지지 않고 스포티-럭셔리하게 정리된다.',
-    heroCategories: ['outer', 'top', 'bottom', 'acc'],
+    heroCategories: ['outer', 'top', 'bottom', 'shoes', 'bag'],
     keywords: ['블루종', 'blouson', 'bomber', '트레이닝', '조거', 'jogger', '스니커즈', 'sneakers', '데님'],
     occasions: ['daily', 'brunch'],
     seasons: ['all'],
@@ -555,7 +558,7 @@ export const STYLING_RULES: StylingRule[] = [
     title: '20대 — 크롭·트렌디 실루엣 → 과감한 컬러·스니커즈 포인트',
     formula: '크롭 니트/숏자켓 + 하이웨이스트 와이드 팬츠(또는 미니 스커트) → 스니커즈·앵클부츠 + 컬러 포인트',
     logic: '20대의 경쾌함은 비율에서 나온다. 크롭 상의로 허리선을 높이고 하의를 길게 또는 짧게 떨어뜨려 대비를 주며, 과감한 컬러 블록이나 스니커즈·레이어드 액세서리로 젊고 트렌디한 인상을 만든다.',
-    heroCategories: ['outer', 'top', 'bottom', 'acc'],
+    heroCategories: ['outer', 'top', 'bottom', 'shoes', 'bag', 'jewelry', 'props'],
     keywords: ['20대', '20s', '크롭', 'crop', '트렌디', '숏니트', '미니', '카고', '볼캡', '후드'],
     occasions: ['daily', 'date', 'brunch', 'drinks'],
     seasons: ['all'],
@@ -574,7 +577,7 @@ export const STYLING_RULES: StylingRule[] = [
     title: '30대 — 단정한 오피스·꾸안꾸 믹스 → 미니멀한 소재감',
     formula: '테일러드 블레이저/트렌치 + 크림 니트 + 스트레이트 슬랙스(미디 스커트) → 로퍼·앵클부츠',
     logic: '30대는 격식과 편안함의 균형이 핵심. 블레이저·트렌치로 라인을 잡고 무채색 미니멀 소재로 정돈해, 출근과 데일리를 오가는 “꾸안꾸”를 완성한다.',
-    heroCategories: ['outer', 'top', 'bottom', 'acc'],
+    heroCategories: ['outer', 'top', 'bottom', 'shoes', 'bag', 'jewelry'],
     keywords: ['30대', '30s', '블레이저', 'blazer', '트렌치', 'trench', '로퍼', 'loafer', '미디'],
     occasions: ['meeting', 'client', 'daily', 'date', 'brunch'],
     seasons: ['all'],
@@ -593,7 +596,7 @@ export const STYLING_RULES: StylingRule[] = [
     title: '40대 — 하이웨이스트·고급 원단 → 포인트 컬러 1~2개',
     formula: '하이웨이스트 테일러드 슬랙스/미디 스커트 + 캐시미어·실크·트위드 → 포인트 컬러 1~2개(스카프·가방·이어링)',
     logic: '40대는 체형을 자연스럽게 보완하는 하이웨이스트와 고급 원단의 질감이 품격을 만든다. 무채색 베이스에 포인트 컬러는 1~2개로 절제해 최은경·기은세 같은 우아한 무드를 낸다.',
-    heroCategories: ['outer', 'top', 'bottom', 'acc'],
+    heroCategories: ['outer', 'top', 'bottom', 'shoes', 'bag', 'jewelry', 'props'],
     keywords: ['40대', '40s', '캐시미어', 'cashmere', '실크', 'silk', '하이웨이스트', '펌프스'],
     occasions: ['daily', 'meeting', 'client', 'date', 'formal', 'brunch'],
     seasons: ['all'],
@@ -612,7 +615,7 @@ export const STYLING_RULES: StylingRule[] = [
     title: '50대+ — 품격 있는 여유 핏 → 얼굴을 환하게 하는 톤 + 편안한 우아한 슈즈',
     formula: '여유 핏 테일러드 자켓/니트 + 미디·롱 스커트(슬랙스) → 아이보리·크림 얼굴 밝히는 톤 + 낮은 굽 로퍼',
     logic: '50대 이상은 몸을 조이지 않는 여유 핏의 드레이프가 품격을 만든다. 얼굴 가까이에 아이보리·크림·파스텔 같은 환한 톤과 진주·골드 이어링을 두어 얼굴을 밝히고, 편하면서도 우아한 낮은 굽 슈즈로 마무리한다.',
-    heroCategories: ['outer', 'top', 'bottom', 'acc'],
+    heroCategories: ['outer', 'top', 'bottom', 'shoes', 'bag', 'jewelry'],
     keywords: ['50대', '50s', '여유 핏', '린넨', 'linen', '펄', '진주', '로퍼', 'loafer'],
     occasions: ['daily', 'meeting', 'client', 'formal', 'brunch', 'date'],
     seasons: ['all'],
@@ -715,7 +718,14 @@ export function selectStylingRules(input: RuleSelectionInput, limit = 5): Stylin
     let score = Math.max(0, 5 - rule.priority); // 기본 가중치
     if (rule.priority <= 2) score += 1;
     if (label && rule.keywords.some((k) => label.includes(k.toLowerCase()))) score += 6;
-    if (category && rule.heroCategories.includes(category as StylingCategory)) score += 2;
+    if (
+      category &&
+      (rule.heroCategories.includes(category as StylingCategory) ||
+        (category === LEGACY_MERGED_STYLING_CATEGORY &&
+          rule.heroCategories.some((c) => ACCESSORY_STYLING_CATEGORIES.includes(c))))
+    ) {
+      score += 2;
+    }
     if (rule.occasions.length === 0 || rule.occasions.includes(occasion)) score += 2;
     if (rule.seasons.includes('all') || rule.seasons.includes(season)) score += 2;
     if (input.style === 'luxury' && rule.id === 'R06') score += 1;

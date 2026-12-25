@@ -3,7 +3,7 @@
  * - 페이지 이동은 네트워크 우선, 오프라인일 때 캐시된 '/' 로 폴백
  * - /api/* 는 항상 네트워크 (날씨·AI 변환은 캐시하지 않음)
  */
-const CACHE_NAME = 'sunday-edit-v2';
+const CACHE_NAME = 'sunday-edit-v3';
 
 const PRECACHE_URLS = [
   '/',
