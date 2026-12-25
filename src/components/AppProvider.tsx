@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { FREE_CREDITS } from '@/lib/appConfig';
-import { DEFAULT_PROFILE } from '@/lib/profile';
+import { DEFAULT_PROFILE, normalizeProfile } from '@/lib/profile';
 import { SCHEDULE_OPTIONS } from '@/lib/looks';
 import { STORAGE_KEYS, readJSON, writeJSON } from '@/lib/storage';
 import type {
@@ -93,8 +93,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // ① 첫 마운트: localStorage 에서 복원 (SSR 과의 날짜·저장값 불일치를 피하려고 effect 안에서)
   useEffect(() => {
-    const storedProfile = readJSON<Partial<Profile>>(STORAGE_KEYS.profile, {});
-    setProfile({ ...DEFAULT_PROFILE, ...storedProfile });
+    // 옛 프로필(단일 body·style·accent)도 새 형식으로 안전하게 마이그레이션
+    const storedProfile = readJSON<unknown>(STORAGE_KEYS.profile, {});
+    setProfile(normalizeProfile(storedProfile));
 
     setPlans(readJSON<Record<string, DayPlan>>(STORAGE_KEYS.plans, {}));
     setLikes(readJSON<Record<string, boolean>>(STORAGE_KEYS.likes, {}));
@@ -157,7 +158,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // ③ 액션들
   const updateProfile = useCallback((patch: Partial<Profile>) => {
-    setProfile((prev) => ({ ...prev, ...patch }));
+    setProfile((prev) => normalizeProfile({ ...prev, ...patch }));
   }, []);
 
   const updatePlan = useCallback((dateKey: string, patch: Partial<DayPlan>) => {

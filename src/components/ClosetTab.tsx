@@ -25,7 +25,7 @@ import {
   SEEDED_CLOSET,
   guessCategoryFromName,
 } from '@/lib/closet';
-import { accentLabel, bodyLabel, styleLabel } from '@/lib/profile';
+import { bodyLabel, colorListLabel, styleListLabel } from '@/lib/profile';
 import { SCHEDULE_OPTIONS } from '@/lib/looks';
 import { STORAGE_KEYS, readJSON, writeJSON } from '@/lib/storage';
 import { requestBoard } from '@/lib/api';
@@ -243,11 +243,13 @@ export default function ClosetTab() {
     try {
       const res = await requestBoard({
         file: photo.file,
-        style: profile.style,
+        styles: profile.styles,
         occasion,
         body: profile.body,
         height: profile.height,
-        accent: profile.accent,
+        weightKg: profile.weightKg,
+        shoeSize: profile.shoeSize,
+        colors: profile.colors,
         category,
         garmentLabel: photo.name,
         styleMood,
@@ -449,7 +451,7 @@ export default function ClosetTab() {
         <div>
           <h2 className="section-title">내 옷장 · AI 마네킹 보드</h2>
           <p className="section-sub">
-            바닥·침대 위에 찍은 내 옷 사진 한 장으로 얼굴 없는 고스트 마네킹 보드를 만들어요
+            바닥·침대 위에 찍은 내 옷 사진 한 장으로 고스트 마네킹 보드를 만들어요
           </p>
         </div>
         <span className="font-serif text-[18px] text-[var(--accent)]">{allItems.length}</span>
@@ -552,8 +554,9 @@ export default function ClosetTab() {
         </div>
 
         <p className="mt-2.5 text-[12px] leading-snug text-[var(--ink-soft)]">
-          내 프로필 반영: {profile.height}cm · {selectedAge.label} · {bodyLabel(profile.body)} ·{' '}
-          {styleLabel(profile.style)} · {accentLabel(profile.accent)} 포인트
+          내 프로필 반영: {profile.height}cm · {profile.weightKg}kg · {profile.shoeSize}mm ·{' '}
+          {selectedAge.label} · {bodyLabel(profile.body)} · {styleListLabel(profile.styles)} ·{' '}
+          {colorListLabel(profile.colors)}
         </p>
 
         {/* 스타일 무드 선택 — 같은 옷 한 장으로 3가지 분위기 */}

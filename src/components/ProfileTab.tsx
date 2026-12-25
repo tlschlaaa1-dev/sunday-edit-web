@@ -5,17 +5,24 @@ import { APP_NAME, APP_TAGLINE, APP_VERSION, FREE_CREDITS } from '@/lib/appConfi
 import {
   BODY_OPTIONS,
   COLOR_OPTIONS,
+  HEIGHT_MAX,
+  HEIGHT_MIN,
+  SHOE_SIZE_OPTIONS,
   STYLE_OPTIONS,
-  accentLabel,
+  WEIGHT_MAX,
+  WEIGHT_MIN,
   bodyLabel,
-  styleLabel,
+  colorListLabel,
+  styleListLabel,
 } from '@/lib/profile';
 import { AGE_GROUPS, ageGroupPreset, stylingRulebookStats } from '@/data/stylingRules';
-import type { AccentId, AgeGroupId, BodyId, StyleId } from '@/lib/types';
+import type { AgeGroupId, BodyId, ColorToneId, StylePrefId } from '@/lib/types';
 
 // ─────────────────────────────────────────────────────────────
 // 탭 4 · 내 프로필
-// 키 · 체형 · 평소 스타일 · 포인트 컬러 · 크레딧 잔여량 (가입 시 무료 7회)
+// 키 · 몸무게 · 신발 사이즈 · 연령대 · 체형(6종) ·
+// 평소 스타일(8종, 중복 선택) · 선호 색상(5종, 중복 선택) ·
+// 크레딧 잔여량 (가입 시 무료 7회)
 // ─────────────────────────────────────────────────────────────
 
 export default function ProfileTab() {
@@ -36,14 +43,35 @@ export default function ProfileTab() {
     showToast('체형 맞춤 팁을 업데이트했어요');
   };
 
-  const handleStyle = (id: StyleId) => {
-    updateProfile({ style: id });
+  const handleShoeSize = (size: number) => {
+    updateProfile({ shoeSize: size });
+    showToast(`신발 사이즈 ${size}mm를 반영했어요`);
+  };
+
+  const handleToggleStyle = (id: StylePrefId) => {
+    const selected = profile.styles.includes(id);
+    if (selected && profile.styles.length <= 1) {
+      showToast('평소 스타일은 최소 1개는 선택해 주세요');
+      return;
+    }
+    const next = selected
+      ? profile.styles.filter((s) => s !== id)
+      : [...profile.styles, id];
+    updateProfile({ styles: next });
     showToast('평소 스타일을 반영했어요');
   };
 
-  const handleAccent = (id: AccentId) => {
-    updateProfile({ accent: id });
-    showToast('포인트 컬러를 바꿨어요');
+  const handleToggleColor = (id: ColorToneId) => {
+    const selected = profile.colors.includes(id);
+    if (selected && profile.colors.length <= 1) {
+      showToast('선호 색상은 최소 1개는 선택해 주세요');
+      return;
+    }
+    const next = selected
+      ? profile.colors.filter((c) => c !== id)
+      : [...profile.colors, id];
+    updateProfile({ colors: next });
+    showToast('선호 색상을 반영했어요');
   };
 
   return (
@@ -66,8 +94,8 @@ export default function ProfileTab() {
           </div>
           <input
             type="range"
-            min={150}
-            max={178}
+            min={HEIGHT_MIN}
+            max={HEIGHT_MAX}
             step={1}
             value={profile.height}
             onChange={(e) => updateProfile({ height: Number(e.target.value) })}
@@ -75,8 +103,70 @@ export default function ProfileTab() {
             className="h-9 w-full cursor-pointer"
           />
           <div className="flex justify-between text-[11px] text-[var(--ink-muted)]">
-            <span>150</span>
-            <span>178</span>
+            <span>{HEIGHT_MIN}</span>
+            <span>{HEIGHT_MAX}</span>
+          </div>
+        </div>
+
+        {/* 몸무게 */}
+        <div className="border-b border-[var(--rule)] pb-5">
+          <div className="mb-2.5 flex items-baseline justify-between">
+            <span className="font-display text-[16px] font-bold">몸무게</span>
+            <span className="font-serif text-[18px] text-[var(--accent)]">
+              {profile.weightKg} kg
+            </span>
+          </div>
+          <input
+            type="range"
+            min={WEIGHT_MIN}
+            max={WEIGHT_MAX}
+            step={1}
+            value={profile.weightKg}
+            onChange={(e) => updateProfile({ weightKg: Number(e.target.value) })}
+            aria-label="몸무게 (kg)"
+            className="h-9 w-full cursor-pointer"
+          />
+          <div className="flex justify-between text-[11px] text-[var(--ink-muted)]">
+            <span>{WEIGHT_MIN}</span>
+            <span>{WEIGHT_MAX}</span>
+          </div>
+        </div>
+
+        {/* 신발 사이즈 */}
+        <div className="border-b border-[var(--rule)] pb-5">
+          <div className="mb-2.5 flex items-baseline justify-between">
+            <span className="font-display text-[16px] font-bold">신발 사이즈</span>
+            <span className="font-serif text-[18px] text-[var(--accent)]">
+              {profile.shoeSize} mm
+            </span>
+          </div>
+          <div
+            className="grid grid-cols-5 gap-1.5"
+            role="group"
+            aria-label="신발 사이즈 선택 (mm)"
+          >
+            {SHOE_SIZE_OPTIONS.map((size) => {
+              const selected = profile.shoeSize === size;
+              return (
+                <button
+                  key={size}
+                  type="button"
+                  onClick={() => handleShoeSize(size)}
+                  aria-pressed={selected}
+                  className={`min-h-[44px] rounded-sm border px-1 text-[13px] font-semibold transition-colors ${
+                    selected
+                      ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]'
+                      : 'border-[var(--rule)] bg-[var(--surface)]'
+                  }`}
+                >
+                  {size}
+                </button>
+              );
+            })}
+          </div>
+          <div className="mt-1.5 flex justify-between text-[11px] text-[var(--ink-muted)]">
+            <span>220mm</span>
+            <span>5mm 단위 · 265mm</span>
           </div>
         </div>
 
@@ -108,7 +198,7 @@ export default function ProfileTab() {
           </p>
         </div>
 
-        {/* 체형 */}
+        {/* 체형 (6종) */}
         <div className="border-b border-[var(--rule)] pb-5">
           <div className="mb-2.5 font-display text-[16px] font-bold">체형</div>
           <div className="grid grid-cols-2 gap-2.5">
@@ -140,17 +230,22 @@ export default function ProfileTab() {
           </div>
         </div>
 
-        {/* 평소 스타일 */}
+        {/* 평소 스타일 (8종, 여러 개 선택) */}
         <div className="border-b border-[var(--rule)] pb-5">
-          <div className="mb-2.5 font-display text-[16px] font-bold">평소 스타일</div>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="mb-2.5 flex items-baseline justify-between gap-2">
+            <span className="font-display text-[16px] font-bold">평소 스타일</span>
+            <span className="text-[11.5px] text-[var(--ink-muted)]">
+              여러 개 선택 · {profile.styles.length}개 선택됨
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="평소 스타일 선택 (여러 개)">
             {STYLE_OPTIONS.map((o) => {
-              const selected = profile.style === o.id;
+              const selected = profile.styles.includes(o.id);
               return (
                 <button
                   key={o.id}
                   type="button"
-                  onClick={() => handleStyle(o.id)}
+                  onClick={() => handleToggleStyle(o.id)}
                   aria-pressed={selected}
                   className={`min-h-[52px] rounded-sm border px-3.5 py-3 text-left transition-colors ${
                     selected
@@ -158,7 +253,10 @@ export default function ProfileTab() {
                       : 'border-[var(--rule)] bg-[var(--surface)]'
                   }`}
                 >
-                  <strong className="block text-[14px] font-semibold">{o.label}</strong>
+                  <strong className="block text-[14px] font-semibold">
+                    {selected ? '✓ ' : ''}
+                    {o.label}
+                  </strong>
                   <span
                     className={`mt-0.5 block text-[12px] ${
                       selected ? 'text-[var(--bg)] opacity-75' : 'text-[var(--ink-muted)]'
@@ -172,29 +270,47 @@ export default function ProfileTab() {
           </div>
         </div>
 
-        {/* 포인트 컬러 */}
+        {/* 선호 색상 (톤별 5종, 여러 개 선택) */}
         <div className="border-b border-[var(--rule)] pb-5">
-          <div className="mb-2.5 font-display text-[16px] font-bold">선호 포인트 컬러</div>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="mb-2.5 flex items-baseline justify-between gap-2">
+            <span className="font-display text-[16px] font-bold">선호 색상</span>
+            <span className="text-[11.5px] text-[var(--ink-muted)]">
+              여러 개 선택 · {profile.colors.length}개 선택됨
+            </span>
+          </div>
+          <div className="grid gap-2" role="group" aria-label="선호 색상 선택 (여러 개)">
             {COLOR_OPTIONS.map((o) => {
-              const selected = profile.accent === o.id;
+              const selected = profile.colors.includes(o.id);
               return (
                 <button
                   key={o.id}
                   type="button"
-                  onClick={() => handleAccent(o.id)}
+                  onClick={() => handleToggleColor(o.id)}
                   aria-pressed={selected}
-                  className={`flex min-h-[48px] items-center gap-2.5 rounded-sm border px-3 py-2.5 text-[14px] ${
+                  className={`flex min-h-[58px] items-center gap-3 rounded-sm border px-3 py-2.5 text-left transition-colors ${
                     selected
-                      ? 'border-[var(--ink)] bg-[var(--accent-soft)] font-semibold'
+                      ? 'border-[var(--ink)] bg-[var(--accent-soft)]'
                       : 'border-[var(--rule)] bg-[var(--surface)]'
                   }`}
                 >
-                  <span
-                    className="h-[22px] w-[22px] shrink-0 rounded-full border border-[var(--rule)]"
-                    style={{ background: o.hex }}
-                  />
-                  <span>{o.label}</span>
+                  <span className="flex shrink-0 gap-1" aria-hidden="true">
+                    {o.swatches.map((hex) => (
+                      <span
+                        key={hex}
+                        className="h-[17px] w-[17px] rounded-full border border-[var(--rule)]"
+                        style={{ background: hex }}
+                      />
+                    ))}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <strong className="block text-[14px] font-semibold">
+                      {selected ? '✓ ' : ''}
+                      {o.label}
+                    </strong>
+                    <span className="mt-0.5 block text-[12px] leading-snug text-[var(--ink-muted)]">
+                      {o.desc}
+                    </span>
+                  </span>
                 </button>
               );
             })}
@@ -245,8 +361,13 @@ export default function ProfileTab() {
             MY STYLING DNA
           </div>
           <div className="mt-1 font-semibold">
-            {profile.height}cm · {agePreset.label} · {bodyLabel(profile.body)} · {styleLabel(profile.style)} ·{' '}
-            {accentLabel(profile.accent)} 포인트
+            {profile.height}cm · {profile.weightKg}kg · {profile.shoeSize}mm · {agePreset.label}
+          </div>
+          <div className="mt-0.5 font-semibold">
+            {bodyLabel(profile.body)} · {styleListLabel(profile.styles)}
+          </div>
+          <div className="mt-0.5 text-[var(--ink-soft)]">
+            선호 색상: {colorListLabel(profile.colors)}
           </div>
         </div>
 

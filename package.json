@@ -2,7 +2,7 @@
   "name": "sunday-edit-web",
   "version": "0.2.0-beta.1",
   "private": true,
-  "description": "SUNDAY EDIT — 일요일마다 내 날씨·일정·체형·옷장으로 완성하는, 얼굴 없는 럭셔리 AI 스타일리스트 (2단계 베타 PWA)",
+  "description": "SUNDAY EDIT — 매일 아침, 오늘 뭐 입지? 일요일마다 내 날씨·일정·체형·옷장으로 완성하는 럭셔리 AI 스타일리스트 (2단계 베타 PWA)",
   "scripts": {
     "predev": "node scripts/sync-manifest.mjs",
     "dev": "next dev",

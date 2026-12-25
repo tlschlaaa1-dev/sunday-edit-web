@@ -752,6 +752,8 @@ export function buildStylingPromptBlock(
     season: Exclude<Season, 'all'>;
     occasion: string;
     accentLabel?: string;
+    /** 선호 색상 톤 여러 개 (예: '뉴트럴 · 어스톤 · 무채색') */
+    colorTonesLabel?: string;
     styleMood?: StyleMoodId | string;
     ageGroup?: AgeGroupId | string;
   }
@@ -776,6 +778,11 @@ export function buildStylingPromptBlock(
     context.accentLabel
       ? `SIGNATURE ACCENT: ${context.accentLabel} — one small controlled touch only.`
       : 'SIGNATURE ACCENT: one small controlled touch only.',
+    ...(context.colorTonesLabel
+      ? [
+          `PREFERRED COLOR TONES: ${context.colorTonesLabel} — build the outfit palette around these tones; keep strong accents to one small controlled touch.`,
+        ]
+      : []),
   ];
   return lines.join('\n');
 }

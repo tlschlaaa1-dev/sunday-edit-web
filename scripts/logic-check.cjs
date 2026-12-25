@@ -76,6 +76,148 @@ ok(
 );
 ok('FREE_CREDITS = 7 (가입 시 무료 7회)', profile.FREE_CREDITS === 7 && cfg.FREE_CREDITS === 7, profile.FREE_CREDITS);
 
+// ── 새 스타일 프로필: 몸무게·신발 사이즈·체형 6종·색상 다중·스타일 다중 ──
+ok(
+  'DEFAULT_PROFILE: 55kg · 240mm · 기본 체형 balanced · 배열형 colors/styles',
+  profile.DEFAULT_PROFILE.weightKg === 55 &&
+    profile.DEFAULT_PROFILE.shoeSize === 240 &&
+    profile.DEFAULT_PROFILE.body === 'balanced' &&
+    Array.isArray(profile.DEFAULT_PROFILE.colors) &&
+    profile.DEFAULT_PROFILE.colors.length >= 1 &&
+    Array.isArray(profile.DEFAULT_PROFILE.styles) &&
+    profile.DEFAULT_PROFILE.styles.length >= 1,
+  JSON.stringify(profile.DEFAULT_PROFILE)
+);
+ok(
+  '옵션 개수: 체형 6종 · 평소 스타일 8종 · 색상 톤 5종 · 신발 220~265(5mm) 10개',
+  profile.BODY_OPTIONS.length === 6 &&
+    profile.STYLE_OPTIONS.length === 8 &&
+    profile.COLOR_OPTIONS.length === 5 &&
+    profile.SHOE_SIZE_OPTIONS.length === 10 &&
+    profile.SHOE_SIZE_OPTIONS[0] === 220 &&
+    profile.SHOE_SIZE_OPTIONS[9] === 265,
+  `body=${profile.BODY_OPTIONS.length}, style=${profile.STYLE_OPTIONS.length}, color=${profile.COLOR_OPTIONS.length}, shoe=${profile.SHOE_SIZE_OPTIONS.join('/')}`
+);
+ok(
+  '체형 6종 라벨',
+  profile.BODY_OPTIONS.map((o) => o.label).join(' / ') ===
+    '마른 · 슬림한 편 / 보통 · 균형 잡힌 편 / 상체가 통통한 편 / 하체가 통통한 편 / 전체적으로 통통한 편 / 플러스 사이즈',
+  profile.BODY_OPTIONS.map((o) => o.id).join(',')
+);
+ok(
+  '평소 스타일 8종 라벨',
+  profile.STYLE_OPTIONS.map((o) => o.label).join(' / ') ===
+    '럭셔리 · 페미닌 / 클래식 · 미니멀 / 시크 · 모던 / 이지 · 캐주얼 / 로맨틱 · 러블리 / 매니시 · 보이시 / 스포티 · 애슬레저 / 리조트 · 보헤미안'
+);
+ok(
+  '선호 색상 5종 라벨',
+  profile.COLOR_OPTIONS.map((o) => o.label).join(' / ') ===
+    '무채색 / 뉴트럴 · 어스톤 / 파스텔 계열 / 고채도 · 비비드 / 딥 · 뮤트 톤'
+);
+
+// 옛 localStorage 프로필 마이그레이션
+const legacyProfile = profile.normalizeProfile({
+  height: 163,
+  body: 'hourglass',
+  style: 'luxury',
+  accent: 'burgundy',
+  ageGroup: '40s',
+});
+ok(
+  '옛 프로필(body hourglass·style luxury·accent burgundy) → 새 형식으로 마이그레이션',
+  legacyProfile.body === 'balanced' &&
+    legacyProfile.styles.length === 1 &&
+    legacyProfile.styles[0] === 'luxury' &&
+    legacyProfile.colors.length === 1 &&
+    legacyProfile.colors[0] === 'deep_mute' &&
+    legacyProfile.weightKg === 55 &&
+    legacyProfile.shoeSize === 240 &&
+    legacyProfile.ageGroup === '40s',
+  JSON.stringify(legacyProfile)
+);
+ok(
+  '옛 체형·포인트 컬러 매핑 (petite→slim, pear→lower_curvy, straight→balanced, cobalt→비비드)',
+  profile.normalizeBodyId('petite') === 'slim' &&
+    profile.normalizeBodyId('hourglass') === 'balanced' &&
+    profile.normalizeBodyId('pear') === 'lower_curvy' &&
+    profile.normalizeBodyId('straight') === 'balanced' &&
+    profile.normalizeColorTones(undefined, 'mono')[0] === 'achromatic' &&
+    profile.normalizeColorTones(undefined, 'cobalt')[0] === 'vivid' &&
+    profile.normalizeColorTones(undefined, 'emerald')[0] === 'deep_mute' &&
+    profile.normalizeColorTones(undefined, 'burgundy')[0] === 'deep_mute' &&
+    profile.colorLabel('mono') === '무채색' &&
+    profile.colorLabel('cobalt') === '고채도 · 비비드' &&
+    profile.colorLabel('emerald') === '딥 · 뮤트 톤'
+);
+const multiProfile = profile.normalizeProfile({
+  height: 165,
+  weightKg: 62,
+  shoeSize: 245,
+  body: 'upper_curvy',
+  colors: ['neutral', 'pastel', 'neutral'],
+  styles: ['classic', 'romantic', 'sporty'],
+  ageGroup: '30s',
+});
+ok(
+  '새 프로필 다중 선택(색상 2종·스타일 3종) 유지 · 중복 제거 · 몸무게/신발 반영',
+  multiProfile.weightKg === 62 &&
+    multiProfile.shoeSize === 245 &&
+    multiProfile.body === 'upper_curvy' &&
+    multiProfile.colors.join(',') === 'neutral,pastel' &&
+    multiProfile.styles.join(',') === 'classic,romantic,sporty' &&
+    multiProfile.ageGroup === '30s',
+  JSON.stringify(multiProfile)
+);
+ok(
+  '범위 보정: 몸무게 40~95 · 신발 220~265(5mm 반올림) · 키 150~178',
+  profile.normalizeWeightKg(10) === 40 &&
+    profile.normalizeWeightKg(200) === 95 &&
+    profile.normalizeShoeSize(237) === 235 &&
+    profile.normalizeShoeSize(300) === 265 &&
+    profile.normalizeShoeSize(100) === 220 &&
+    profile.normalizeHeight(120) === 150 &&
+    profile.normalizeHeight(999) === 178
+);
+ok(
+  '잘못된/빈 값도 기본값으로 안전 복구 · 콤마 문자열 목록 허용',
+  JSON.stringify(profile.normalizeProfile(null)) === JSON.stringify(profile.DEFAULT_PROFILE) &&
+    JSON.stringify(
+      profile.normalizeProfile({ body: '이상한값', styles: ['없는스타일'], colors: ['없는색'] })
+    ) === JSON.stringify(profile.DEFAULT_PROFILE) &&
+    profile.normalizeStylePrefs('luxury,chic').join(',') === 'luxury,chic' &&
+    profile.normalizeColorTones('neutral, vivid').join(',') === 'neutral,vivid'
+);
+ok(
+  '프롬프트 힌트: 체형 6 · 스타일 8 · 색상 5 모두 있어요',
+  profile.BODY_OPTIONS.every(
+    (o) => typeof profile.BODY_PROMPT_HINT[o.id] === 'string' && profile.BODY_PROMPT_HINT[o.id].length > 0
+  ) &&
+    profile.STYLE_OPTIONS.every(
+      (o) => typeof profile.STYLE_PROMPT_HINT[o.id] === 'string' && profile.STYLE_PROMPT_HINT[o.id].length > 0
+    ) &&
+    profile.COLOR_OPTIONS.every(
+      (o) => typeof profile.COLOR_TONE_PROMPT_HINT[o.id] === 'string' && profile.COLOR_TONE_PROMPT_HINT[o.id].length > 0
+    )
+);
+const monLook = looks.LOOK_MAP.mon;
+const curvyTip = looks.personalTip(monLook, {
+  ...profile.DEFAULT_PROFILE,
+  height: 165,
+  weightKg: 62,
+  shoeSize: 245,
+  body: 'curvy',
+});
+const multiTip = looks.personalTip(monLook, multiProfile);
+ok(
+  '맞춤 팁에 몸무게·신발 사이즈·새 체형·선호 색상/스타일 반영',
+  curvyTip.includes('165cm') &&
+    curvyTip.includes('62kg') &&
+    curvyTip.includes('245mm') &&
+    multiTip.includes('165cm') &&
+    multiTip.includes('62kg'),
+  curvyTip.slice(-70)
+);
+
 const r1 = rules.selectStylingRules({
   category: 'outer',
   garmentLabel: '블루종.jpg',

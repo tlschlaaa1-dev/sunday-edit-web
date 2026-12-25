@@ -1,8 +1,11 @@
 import type {
   AgeGroupId,
+  BodyId,
+  ColorToneId,
   GenerateBoardError,
   GenerateBoardOk,
   StyleMoodId,
+  StylePrefId,
   WeatherDay,
   WeatherOk,
 } from './types';
@@ -13,11 +16,18 @@ import type {
 
 export interface BoardRequestInput {
   file: File;
-  style: string;
+  /** 평소 스타일 (여러 개 선택) */
+  styles: StylePrefId[];
   occasion: string;
-  body: string;
+  /** 체형 6종 */
+  body: BodyId;
   height: number;
-  accent: string;
+  /** 몸무게 (kg) */
+  weightKg: number;
+  /** 신발 사이즈 (mm) */
+  shoeSize: number;
+  /** 선호 색상 톤 (여러 개 선택) */
+  colors: ColorToneId[];
   /** 옷 종류 (outer | top | bottom | acc) — 룰북 선택·프롬프트에 사용 */
   category?: string;
   /** 사진 이름 (한글 키워드로 룰북 매칭) */
@@ -35,11 +45,13 @@ export type BoardRequestResult =
 export async function requestBoard(input: BoardRequestInput): Promise<BoardRequestResult> {
   const form = new FormData();
   form.append('image', input.file, input.file.name || 'garment.jpg');
-  form.append('style', input.style);
+  form.append('styles', input.styles.join(','));
   form.append('occasion', input.occasion);
   form.append('body', input.body);
   form.append('height', String(input.height));
-  form.append('accent', input.accent);
+  form.append('weightKg', String(input.weightKg));
+  form.append('shoeSize', String(input.shoeSize));
+  form.append('colors', input.colors.join(','));
   if (input.category) form.append('category', input.category);
   if (input.garmentLabel) form.append('garmentLabel', input.garmentLabel);
   if (input.styleMood) form.append('styleMood', input.styleMood);

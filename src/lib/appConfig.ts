@@ -10,8 +10,8 @@
 
 export const APP_NAME = 'SUNDAY EDIT';
 export const APP_SHORT_NAME = 'SUNDAY EDIT';
-export const APP_TAGLINE = '얼굴 없는 AI 스타일리스트';
-export const APP_DESCRIPTION = '일요일마다 내 날씨·일정·체형·옷장으로 완성하는, 얼굴 없는 고스트 마네킹 풀코디 보드';
+export const APP_TAGLINE = '매일 아침, 오늘 뭐 입지?';
+export const APP_DESCRIPTION = '매일 아침, 오늘 뭐 입지? 일요일마다 내 날씨·일정·체형·옷장으로 완성하는 고스트 마네킹 풀코디 보드';
 export const APP_ISSUE = 'Vol. 02 · Beta Weekly Styling Issue';
 export const APP_VERSION = '0.2.0-beta.1';
 export const APP_LOCALE = 'ko';

@@ -2,9 +2,17 @@ import { NextRequest, NextResponse } from 'next/server';
 import { APP_NAME, FREE_CREDITS, EXAMPLE_BOARD } from '@/lib/appConfig';
 import {
   BODY_PROMPT_HINT,
+  COLOR_TONE_PROMPT_HINT,
   STYLE_PROMPT_HINT,
-  accentLabel,
   bodyLabel,
+  colorLabel,
+  colorListLabel,
+  normalizeBodyId,
+  normalizeColorTones,
+  normalizeHeight,
+  normalizeShoeSize,
+  normalizeStylePrefs,
+  normalizeWeightKg,
   styleLabel,
 } from '@/lib/profile';
 import {
@@ -22,15 +30,18 @@ import {
   stylingRulebookStats,
   type StylingCategory,
 } from '@/data/stylingRules';
-import type { AccentId, AgeGroupId, BodyId, StyleId, StyleMoodId } from '@/lib/types';
+import type { AgeGroupId, BodyId, ColorToneId, StyleMoodId, StylePrefId } from '@/lib/types';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
 // ─────────────────────────────────────────────────────────────
 // POST /api/generate-board
-//   입력: multipart/form-data (image 파일 + style·occasion·body·height·accent·category·garmentLabel·styleMood·ageGroup)
+//   입력: multipart/form-data (image 파일 + styles·occasion·body·height·weightKg·shoeSize·colors·category·garmentLabel·styleMood·ageGroup)
 //         또는 JSON { image: "data:image/...;base64,..." | base64, ... }
+//         * 예전 요청의 단일 style·accent 값도 자동 매핑 (하위 호환)
+//   styles: 평소 스타일 8종 중 여러 개 (콤마 구분)
+//   colors: 선호 색상 톤 5종 중 여러 개 (콤마 구분)
 //   styleMood: formal | semi_casual | casual (기본값 semi_casual) — 원아이템 3무드 선택
 //   ageGroup: 20s | 30s | 40s | 50s+ (기본값 40s) — 프로필 연령대별 코디 가이드
 //   환경변수: AI_IMAGE_API_KEY (필수) · AI_IMAGE_PROVIDER (openai|gemini)
@@ -111,15 +122,34 @@ class ProviderError extends Error {
 interface ParsedInput {
   imageBuffer: Buffer;
   mimeType: string;
-  style: string;
+  styles: StylePrefId[];
   occasion: string;
-  body: string;
-  height: string;
-  accent: string;
+  body: BodyId;
+  height: number;
+  weightKg: number;
+  shoeSize: number;
+  colors: ColorToneId[];
   category: string;
   garmentLabel: string;
   styleMood: StyleMoodId;
   ageGroup: AgeGroupId;
+}
+
+/** 요청에서 읽은 프로필 원본값 (예전 단일 style·accent 포함) */
+interface RawProfileFields {
+  styles?: unknown;
+  style?: unknown;
+  occasion?: unknown;
+  body?: unknown;
+  height?: unknown;
+  weightKg?: unknown;
+  shoeSize?: unknown;
+  colors?: unknown;
+  accent?: unknown;
+  category?: unknown;
+  garmentLabel?: unknown;
+  styleMood?: unknown;
+  ageGroup?: unknown;
 }
 
 // ── GET: 키 연결 상태·룰북 현황 확인 (앱·배포 점검용) ──────────
@@ -176,6 +206,32 @@ function normalizeCategory(raw: unknown): string {
   return ['outer', 'top', 'bottom', 'acc'].includes(value) ? value : 'outer';
 }
 
+/** 프로필 원본값을 항상 새 스타일 프로필 형태로 정규화한다 */
+function buildInput(
+  imageBuffer: Buffer,
+  mimeType: string,
+  raw: RawProfileFields
+): ParsedInput {
+  const styles = normalizeStylePrefs(raw.styles, raw.style);
+  const colors = normalizeColorTones(raw.colors, raw.accent);
+  const occasionRaw = String(raw.occasion || '').trim().toLowerCase();
+  return {
+    imageBuffer,
+    mimeType,
+    styles,
+    occasion: occasionRaw in OCCASION_PROMPT ? occasionRaw : 'daily',
+    body: normalizeBodyId(raw.body),
+    height: normalizeHeight(raw.height),
+    weightKg: normalizeWeightKg(raw.weightKg),
+    shoeSize: normalizeShoeSize(raw.shoeSize),
+    colors,
+    category: normalizeCategory(raw.category),
+    garmentLabel: String(raw.garmentLabel || '').slice(0, 60),
+    styleMood: normalizeStyleMood(raw.styleMood),
+    ageGroup: normalizeAgeGroup(raw.ageGroup),
+  };
+}
+
 type ParseResult =
   | { ok: true; input: ParsedInput }
   | { ok: false; error: string; message: string };
@@ -204,19 +260,21 @@ async function parseInput(req: NextRequest): Promise<ParseResult> {
 
     return {
       ok: true,
-      input: {
-        imageBuffer,
-        mimeType,
-        style: String(form.get('style') || 'luxury'),
-        occasion: String(form.get('occasion') || 'daily'),
-        body: String(form.get('body') || 'hourglass'),
-        height: String(form.get('height') || '163'),
-        accent: String(form.get('accent') || 'burgundy'),
-        category: normalizeCategory(form.get('category')),
-        garmentLabel: String(form.get('garmentLabel') || '').slice(0, 60),
-        styleMood: normalizeStyleMood(form.get('styleMood')),
-        ageGroup: normalizeAgeGroup(form.get('ageGroup')),
-      },
+      input: buildInput(imageBuffer, mimeType, {
+        styles: form.getAll('styles'),
+        style: form.getAll('style'),
+        occasion: form.get('occasion'),
+        body: form.get('body'),
+        height: form.get('height'),
+        weightKg: form.get('weightKg'),
+        shoeSize: form.get('shoeSize'),
+        colors: form.getAll('colors'),
+        accent: form.getAll('accent'),
+        category: form.get('category'),
+        garmentLabel: form.get('garmentLabel'),
+        styleMood: form.get('styleMood'),
+        ageGroup: form.get('ageGroup'),
+      }),
     };
   }
 
@@ -254,19 +312,7 @@ async function parseInput(req: NextRequest): Promise<ParseResult> {
 
   return {
     ok: true,
-    input: {
-      imageBuffer: parsed.buffer,
-      mimeType: parsed.mimeType,
-      style: typeof body.style === 'string' ? body.style : 'luxury',
-      occasion: typeof body.occasion === 'string' ? body.occasion : 'daily',
-      body: typeof body.body === 'string' ? body.body : 'hourglass',
-      height: String(body.height ?? '163'),
-      accent: typeof body.accent === 'string' ? body.accent : 'burgundy',
-      category: normalizeCategory(body.category),
-      garmentLabel: typeof body.garmentLabel === 'string' ? body.garmentLabel.slice(0, 60) : '',
-      styleMood: normalizeStyleMood(body.styleMood),
-      ageGroup: normalizeAgeGroup(body.ageGroup),
-    },
+    input: buildInput(parsed.buffer, parsed.mimeType, body as RawProfileFields),
   };
 }
 
@@ -281,19 +327,14 @@ interface BuiltPrompt {
   ageGroupLabel: string;
 }
 
-function pickEnum<T extends string>(value: string, keys: Record<T, string>, fallback: T): T {
-  return (Object.keys(keys) as T[]).includes(value as T) ? (value as T) : fallback;
-}
-
 function buildPrompt(input: ParsedInput): BuiltPrompt {
-  const styleId = pickEnum<StyleId>(input.style, STYLE_PROMPT_HINT, 'luxury');
-  const bodyId = pickEnum<BodyId>(input.body, BODY_PROMPT_HINT, 'hourglass');
-  const accentId = pickEnum<AccentId>(
-    input.accent,
-    { burgundy: '', cobalt: '', emerald: '', mono: '' },
-    'burgundy'
-  );
-  const accentName = accentLabel(accentId);
+  const styles = input.styles.length > 0 ? input.styles : normalizeStylePrefs(undefined);
+  const colors = input.colors.length > 0 ? input.colors : normalizeColorTones(undefined);
+  const bodyId = normalizeBodyId(input.body);
+  const styleId: StylePrefId = styles[0];
+  const accentId: ColorToneId = colors[0];
+  const accentName = colorLabel(accentId);
+  const colorNames = colorListLabel(colors);
   const occasionId = input.occasion in OCCASION_PROMPT ? input.occasion : 'daily';
   const occasionDesc = OCCASION_PROMPT[occasionId];
   const categoryDesc = CATEGORY_PROMPT[input.category] || CATEGORY_PROMPT.outer;
@@ -304,8 +345,16 @@ function buildPrompt(input: ParsedInput): BuiltPrompt {
   const ageGroup = normalizeAgeGroup(input.ageGroup);
   const age = ageGroupPreset(ageGroup);
 
-  const heightNum = Number.parseInt(input.height, 10);
-  const height = Number.isFinite(heightNum) && heightNum >= 140 && heightNum <= 195 ? heightNum : 163;
+  // 키 · 몸무게 · 신발 사이즈 (새 스타일 프로필)
+  const height = normalizeHeight(input.height);
+  const weightKg = normalizeWeightKg(input.weightKg);
+  const shoeSize = normalizeShoeSize(input.shoeSize);
+  const styleDescriptions = styles
+    .map((s) => `${styleLabel(s)} (${STYLE_PROMPT_HINT[s]})`)
+    .join('; ');
+  const colorDescriptions = colors
+    .map((c) => `${colorLabel(c)} (${COLOR_TONE_PROMPT_HINT[c]})`)
+    .join('; ');
 
   // ★ 1~2월 동안 쌓는 스타일링 룰북에서 이 요청에 맞는 룰 선택 (선택한 무드 우선)
   const month = new Date().getMonth() + 1;
@@ -328,6 +377,7 @@ function buildPrompt(input: ParsedInput): BuiltPrompt {
     season,
     occasion: occasionId,
     accentLabel: accentName,
+    colorTonesLabel: colorNames,
     styleMood,
     ageGroup,
   });
@@ -336,7 +386,7 @@ function buildPrompt(input: ParsedInput): BuiltPrompt {
     `Editorial fashion magazine "ghost mannequin full-outfit board" for ${APP_NAME}.`,
     'Use the garment(s) in the uploaded photo as the hero piece of ONE complete head-to-toe outfit and present it on an invisible ghost mannequin.',
     `HERO GARMENT: ${categoryDesc}. Keep the uploaded garment's color, fabric texture, cut and details faithful; remove the photo background, hanger, floor, bedding, logos and brand text.`,
-    `CLIENT PROFILE: ${height}cm tall, ${bodyLabel(bodyId)} body (${BODY_PROMPT_HINT[bodyId]}). Style direction: ${styleLabel(styleId)} (${STYLE_PROMPT_HINT[styleId]}). Signature accent color: ${accentName} — use it sparingly on one accessory or inner layer.`,
+    `CLIENT PROFILE: ${height}cm tall, ${weightKg}kg, shoe size ${shoeSize}mm, ${bodyLabel(bodyId)} body (${BODY_PROMPT_HINT[bodyId]}). Style direction: ${styleDescriptions}. Preferred color tones: ${colorDescriptions}. Reflect the height and weight in realistic body proportions and keep footwear proportions realistic for ${shoeSize}mm.`,
     `AGE GROUP: ${age.label} (${age.id}) — ${age.summary}. ${age.promptHint}`,
     `STYLE MOOD: ${mood.label} (${mood.id}) — ${mood.summary}. ${mood.promptHint} Bottom guide: ${mood.bottom}. Shoes: ${mood.shoes}. Bag: ${mood.bag}. Stay consistent with this mood for the whole outfit.`,
     `OCCASION: ${occasionDesc}.`,

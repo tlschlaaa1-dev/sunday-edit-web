@@ -9,9 +9,24 @@ export type Category = 'outer' | 'top' | 'bottom' | 'acc';
 export type TabId = 'weekly' | 'calendar' | 'closet' | 'profile';
 
 export type MoodId = 'formal' | 'point' | 'evening' | 'casual';
-export type BodyId = 'petite' | 'hourglass' | 'pear' | 'straight';
-export type StyleId = 'luxury' | 'classic' | 'chic' | 'easy';
-export type AccentId = 'burgundy' | 'cobalt' | 'emerald' | 'mono';
+/** 체형 6종 — 친절하고 직관적인 한국어 라벨 */
+export type BodyId = 'slim' | 'balanced' | 'upper_curvy' | 'lower_curvy' | 'curvy' | 'plus';
+/** 평소 스타일 8종 — 여러 개 중복 선택 */
+export type StylePrefId =
+  | 'luxury'
+  | 'classic'
+  | 'chic'
+  | 'easy'
+  | 'romantic'
+  | 'boyish'
+  | 'sporty'
+  | 'resort';
+/** 선호 색상 톤 5종 — 여러 개 중복 선택 */
+export type ColorToneId = 'achromatic' | 'neutral' | 'pastel' | 'vivid' | 'deep_mute';
+/** 예전 버전 localStorage 프로필 호환용 ID (마이그레이션에서 새 ID로 매핑) */
+export type LegacyBodyId = 'petite' | 'hourglass' | 'pear' | 'straight';
+export type LegacyStyleId = 'luxury' | 'classic' | 'chic' | 'easy';
+export type LegacyAccentId = 'burgundy' | 'cobalt' | 'emerald' | 'mono';
 /** AI 보드 변환 시 고를 수 있는 3무드: 포멀 · 세미 캐주얼 · 캐주얼 */
 export type StyleMoodId = 'formal' | 'semi_casual' | 'casual';
 /** 코디 캘린더 코디 제안 모드: 내 옷장만 / 내 옷장+믹스매치 / 앱 코디 제안 */
@@ -59,9 +74,15 @@ export interface ScheduleOption {
 
 export interface Profile {
   height: number;
+  /** 몸무게 (kg) — 40~95, 기본 55 */
+  weightKg: number;
+  /** 신발 사이즈 (mm) — 220~265, 5mm 단위, 기본 240 */
+  shoeSize: number;
   body: BodyId;
-  style: StyleId;
-  accent: AccentId;
+  /** 선호 색상 톤 (여러 개 선택) */
+  colors: ColorToneId[];
+  /** 평소 스타일 (여러 개 선택) */
+  styles: StylePrefId[];
   /** 나잇대별 코디 가이드 (기본 40s) */
   ageGroup: AgeGroupId;
 }

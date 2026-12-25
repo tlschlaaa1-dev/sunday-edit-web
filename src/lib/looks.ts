@@ -1,5 +1,5 @@
-import type { DayId, Look, MoodId, Profile, ScheduleOption } from './types';
-import { COLOR_OPTIONS } from './profile';
+import type { BodyId, DayId, Look, MoodId, Profile, ScheduleOption } from './types';
+import { colorListLabel, normalizeProfile } from './profile';
 
 // ─────────────────────────────────────────────────────────────
 // 7일 기본 에디토리얼 룩 (시제품 SUNDAY EDIT · Vol.01 의 콘텐츠를 그대로 계승)
@@ -385,19 +385,26 @@ export function getOccasionLook(look: Look, schedId: string, customObj: Schedule
   };
 }
 
-/** 내 키·체형·포인트 컬러를 반영한 멋쟁이 한 끗 */
+const BODY_TIPS: Record<BodyId, (p: Profile, colorText: string) => string> = {
+  slim: (p) =>
+    `${p.height}cm · ${p.weightKg}kg 슬림 체형엔 레이어드와 볼륨 있는 소재로 풍성한 비율을 살리고, 허리선을 높게 잡으면 더 균형 있어 보여요.`,
+  balanced: (p) =>
+    `${p.height}cm · ${p.weightKg}kg 균형 잡힌 체형엔 어떤 핏이든 무난해요. 상·하의 중 한쪽에 구조적인 실루엣을 주면 한층 더 세련돼 보여요.`,
+  upper_curvy: (p) =>
+    `${p.height}cm · ${p.weightKg}kg 상체가 통통한 편엔 브이넥·오픈 넥라인으로 목선을 길게 보이고, 상체는 어두운 단색으로 슬림하게 정리해 주세요.`,
+  lower_curvy: (p, colorText) =>
+    `${p.height}cm · ${p.weightKg}kg 하체가 통통한 편엔 시선을 위쪽으로 끌어올리는 ${colorText} 스카프·이어링 포인트와 와이드 팬츠가 유리해요.`,
+  curvy: (p) =>
+    `${p.height}cm · ${p.weightKg}kg 전체적으로 통통한 편엔 세로선이 살아 있는 롱 카디건·세미와이드로 여유 핏을 만들고, ${p.shoeSize}mm에 맞는 굽 있는 앵클부츠로 비율을 살려 보세요.`,
+  plus: (p) =>
+    `${p.height}cm · ${p.weightKg}kg 플러스 사이즈엔 몸을 부드럽게 감싸는 롱 실루엣과 어두운 매트 소재로 체형을 커버하고, ${p.shoeSize}mm에 맞는 안정적인 로퍼·부츠가 편해요.`,
+};
+
+/** 내 키·몸무게·신발 사이즈·체형·선호 색상·스타일을 반영한 멋쟁이 한 끗 */
 export function personalTip(look: Look, profile: Profile): string {
-  const accentObj = COLOR_OPTIONS.find((c) => c.id === profile.accent) || COLOR_OPTIONS[0];
-  let bodyLine: string;
-  if (profile.body === 'petite') {
-    bodyLine = `${profile.height}cm 아담 체형에 맞춰 아우터 기장은 무릎 아래로 과하게 길지 않게, 허리선은 높게 잡으면 훨씬 길어 보여요.`;
-  } else if (profile.body === 'hourglass') {
-    bodyLine = `${profile.height}cm 모래시계 체형엔 허리 벨트나 살짝 들어간 실루엣을 살리면 우아한 균형이 살아나요.`;
-  } else if (profile.body === 'pear') {
-    bodyLine = `${profile.height}cm 하체 볼륨 체형엔 시선을 위쪽으로 끌어올리는 ${accentObj.label} 스카프·이어링 포인트가 유리해요.`;
-  } else {
-    bodyLine = `${profile.height}cm 스트레이트 체형엔 힘 있는 직선 숄더와 깔끔하게 떨어지는 H라인 핏이 가장 세련돼 보여요.`;
-  }
+  const p = normalizeProfile(profile);
+  const colorText = colorListLabel(p.colors);
+  const bodyLine = (BODY_TIPS[p.body] ?? BODY_TIPS.balanced)(p, colorText);
   return `${look.tip} ${bodyLine}`;
 }
 
