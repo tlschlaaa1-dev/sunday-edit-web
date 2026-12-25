@@ -5,6 +5,7 @@ import { useApp } from './AppProvider';
 import {
   AlertIcon,
   CameraIcon,
+  ChevronRightIcon,
   DownloadIcon,
   PlusIcon,
   ShareIcon,
@@ -126,6 +127,8 @@ export default function ClosetTab() {
   const [processing, setProcessing] = useState(false);
   const [result, setResult] = useState<BoardResult | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  /** 상세 설정(옷 종류·입는 상황·프로필·무드 가이드)은 기본 접힘 */
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   const aiInputRef = useRef<HTMLInputElement | null>(null);
   const closetInputRef = useRef<HTMLInputElement | null>(null);
@@ -457,29 +460,24 @@ export default function ClosetTab() {
         <span className="font-serif text-[18px] text-[var(--accent)]">{allItems.length}</span>
       </div>
 
-      {/* ── AI 고스트 마네킹 보드 변환 ───────────────────────── */}
+      {/* ── AI 코디 제안 (초심플 3단계: 사진 → 무드 → 버튼 하나) ── */}
       <div
         ref={aiBoxRef}
         className="mx-5 mt-[18px] border border-[var(--rule-strong)] bg-[var(--surface)] p-[18px]"
       >
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <h3 className="font-display text-[18px] font-bold">AI 고스트 마네킹 보드 변환</h3>
-          <span className="shrink-0 rounded-sm border border-[var(--rule)] px-2.5 py-1 text-[12px] font-semibold text-[var(--accent)]">
-            남은 크레딧 {creditsShown} / {FREE_CREDITS}
-          </span>
-        </div>
+        <h3 className="font-display text-[18px] font-bold">AI 코디 제안</h3>
 
-        {/* 입력: 사진 업로드 / 미리보기 */}
+        {/* ① 옷 사진 업로드 / 미리보기 */}
         {!photo ? (
           <label
             htmlFor="ai-photo-input"
-            className="flex min-h-[84px] cursor-pointer items-center justify-between gap-3 border-[1.5px] border-dashed border-[var(--rule-strong)] bg-[var(--surface)] px-4 py-4 active:bg-[var(--surface-alt)]"
+            className="mt-3 flex min-h-[96px] cursor-pointer items-center justify-between gap-3 border-[1.5px] border-dashed border-[var(--rule-strong)] bg-[var(--surface)] px-4 py-4 active:bg-[var(--surface-alt)]"
           >
             <span className="flex min-w-0 items-center gap-3">
               <CameraIcon className="h-[22px] w-[22px] shrink-0 text-[var(--accent)]" />
               <span className="min-w-0">
-                <span className="block text-[15px] font-semibold">내 옷 사진 올리기</span>
-                <span className="block text-[13px] text-[var(--ink-muted)]">
+                <span className="block text-[15.5px] font-semibold">① 옷 사진 올리기</span>
+                <span className="block text-[12.5px] text-[var(--ink-muted)]">
                   갤러리 선택 또는 바로 촬영 · 옷 1장
                 </span>
               </span>
@@ -487,21 +485,23 @@ export default function ClosetTab() {
             <PlusIcon className="h-[18px] w-[18px] shrink-0 text-[var(--ink-muted)]" />
           </label>
         ) : (
-          <div className="flex gap-3">
-            <div className="relative aspect-[4/5] w-[104px] shrink-0 overflow-hidden rounded-sm border border-[var(--rule)] bg-[var(--surface-alt)]">
+          <div className="mt-3 flex gap-3">
+            <div className="relative aspect-[4/5] w-[88px] shrink-0 overflow-hidden rounded-sm border border-[var(--rule)] bg-[var(--surface-alt)]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={photo.preview} alt={photo.name} className="h-full w-full object-cover" />
             </div>
-            <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 flex-1 flex-col justify-center">
+              <div className="text-[12.5px] font-semibold text-[var(--ink-soft)]">① 옷 사진</div>
               <div className="truncate text-[14px] font-semibold">{photo.name}</div>
-              <div className="mt-0.5 text-[12px] leading-snug text-[var(--ink-muted)]">
-                사진을 확인한 뒤 아래 [변환] 버튼을 눌러 주세요. 로고·배경은 AI가 정리해요.
-              </div>
               <div className="mt-2 flex flex-wrap gap-2">
-                <label htmlFor="ai-photo-input" className="chip">
+                <label htmlFor="ai-photo-input" className="chip min-h-[36px] px-3 text-[12px]">
                   다른 사진
                 </label>
-                <button type="button" className="chip" onClick={handleClearPhoto}>
+                <button
+                  type="button"
+                  className="chip min-h-[36px] px-3 text-[12px]"
+                  onClick={handleClearPhoto}
+                >
                   비우기
                 </button>
               </div>
@@ -517,54 +517,11 @@ export default function ClosetTab() {
           onChange={handleAiFileChange}
         />
 
-        {/* 옷 종류 · 상황 */}
-        <div className="mt-3 grid grid-cols-2 gap-2.5">
-          <label className="block">
-            <span className="mb-1 block text-[12px] font-semibold text-[var(--ink-muted)]">
-              옷 종류
-            </span>
-            <select
-              className="field"
-              value={category}
-              onChange={(e) => setCategory(e.target.value as Category)}
-            >
-              {CATEGORY_ORDER.map((c) => (
-                <option key={c} value={c}>
-                  {CAT_LABELS[c]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-[12px] font-semibold text-[var(--ink-muted)]">
-              입는 상황
-            </span>
-            <select
-              className="field"
-              value={occasion}
-              onChange={(e) => setOccasion(e.target.value)}
-            >
-              {SCHEDULE_OPTIONS.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <p className="mt-2.5 text-[12px] leading-snug text-[var(--ink-soft)]">
-          내 프로필 반영: {profile.height}cm · {profile.weightKg}kg · {profile.shoeSize}mm ·{' '}
-          {selectedAge.label} · {bodyLabel(profile.body)} · {styleListLabel(profile.styles)} ·{' '}
-          {colorListLabel(profile.colors)}
-        </p>
-
-        {/* 스타일 무드 선택 — 같은 옷 한 장으로 3가지 분위기 */}
-        <div className="mt-3.5 border-t border-[var(--rule)] pt-3">
-          <div className="mb-1.5 flex items-baseline justify-between gap-2">
-            <span className="text-[12px] font-semibold text-[var(--ink-muted)]">스타일 무드</span>
-            <span className="text-[11px] text-[var(--ink-muted)]">한 벌의 옷으로 3가지 분위기</span>
-          </div>
+        {/* ② 스타일 무드 3칩 */}
+        <div className="mt-3.5">
+          <span className="mb-1.5 block text-[12.5px] font-semibold text-[var(--ink-soft)]">
+            ② 스타일 무드
+          </span>
           <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="스타일 무드 선택">
             {STYLE_MOODS.map((m) => (
               <button
@@ -573,7 +530,7 @@ export default function ClosetTab() {
                 onClick={() => setStyleMood(m.id)}
                 aria-pressed={styleMood === m.id}
                 title={m.summary}
-                className={`chip min-h-[42px] w-full px-1 text-[12px] leading-tight tracking-[-0.01em] ${
+                className={`chip min-h-[44px] w-full px-1 text-[12.5px] leading-tight tracking-[-0.01em] ${
                   styleMood === m.id ? 'chip-active' : ''
                 }`}
               >
@@ -581,35 +538,106 @@ export default function ClosetTab() {
               </button>
             ))}
           </div>
-          <p className="mt-2 text-[12px] font-medium leading-snug text-[var(--ink-soft)]">
-            {selectedMood.label} — {selectedMood.blousonExample}
-          </p>
-          <p className="mt-0.5 text-[11.5px] leading-snug text-[var(--ink-muted)]">
-            예: 블루종 → 정장 스커트+구두 / 와이드 팬츠+부츠 / 트레이닝복+스니커즈
-          </p>
-          <p className="mt-1 text-[11.5px] leading-snug text-[var(--ink-muted)]">
-            하의 {selectedMood.bottom} · 슈즈 {selectedMood.shoes} · 가방 {selectedMood.bag}
+          <p className="mt-1.5 truncate text-[12px] font-medium leading-snug text-[var(--ink-soft)]">
+            {selectedMood.blousonExample}
           </p>
         </div>
 
+        {/* ③ 메인 버튼 하나 — 사진을 올린 뒤 코디 제안 */}
         <button
           type="button"
-          className="btn-primary mt-3 w-full"
+          className="btn-primary mt-3.5 min-h-[54px] w-full text-[15.5px]"
           onClick={handleGenerate}
           disabled={!photo || generating || processing}
         >
-          <SparkleIcon className={`h-[18px] w-[18px] ${generating ? 'animate-pulse-soft' : ''}`} />
+          <SparkleIcon className={`h-[20px] w-[20px] ${generating ? 'animate-pulse-soft' : ''}`} />
           <span>
             {processing
               ? '사진 준비 중…'
               : generating
-                ? '고스트 마네킹 보드 만드는 중…'
-                : 'AI 고스트 마네킹 보드로 변환'}
+                ? '코디 제안 만드는 중…'
+                : '이 옷으로 코디 제안받기'}
           </span>
         </button>
         <p className="mt-1.5 text-center text-[11.5px] text-[var(--ink-muted)]">
-          변환 1회 = 크레딧 1회 · 실패하거나 키가 없을 때는 차감되지 않아요
+          {generating
+            ? '변환 중… 잠시만 기다려 주세요'
+            : `남은 크레딧 ${creditsShown} / ${FREE_CREDITS} · 변환 1회 = 크레딧 1회 · 실패 시 차감 없음`}
         </p>
+
+        {/* 상세 설정 — 기본 접힘, 필요한 사람만 펼쳐서 조정 */}
+        <div className="mt-3 border-t border-[var(--rule)] pt-2">
+          <button
+            type="button"
+            onClick={() => setDetailsOpen((v) => !v)}
+            aria-expanded={detailsOpen}
+            aria-controls="ai-details"
+            className="flex w-full items-center justify-between gap-2 py-1.5 text-left text-[12.5px] font-semibold text-[var(--ink-muted)]"
+          >
+            <span>상세 설정</span>
+            <ChevronRightIcon
+              className={`h-4 w-4 transition-transform ${detailsOpen ? 'rotate-90' : ''}`}
+            />
+          </button>
+          {detailsOpen && (
+            <div id="ai-details" className="mt-2 space-y-3">
+              {/* 옷 종류 · 입는 상황 */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <label className="block">
+                  <span className="mb-1 block text-[12px] font-semibold text-[var(--ink-muted)]">
+                    옷 종류
+                  </span>
+                  <select
+                    className="field"
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value as Category)}
+                  >
+                    {CATEGORY_ORDER.map((c) => (
+                      <option key={c} value={c}>
+                        {CAT_LABELS[c]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-[12px] font-semibold text-[var(--ink-muted)]">
+                    입는 상황
+                  </span>
+                  <select
+                    className="field"
+                    value={occasion}
+                    onChange={(e) => setOccasion(e.target.value)}
+                  >
+                    {SCHEDULE_OPTIONS.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <p className="text-[12px] leading-snug text-[var(--ink-soft)]">
+                내 프로필 반영: {profile.height}cm · {profile.weightKg}kg · {profile.shoeSize}mm ·{' '}
+                {selectedAge.label} · {bodyLabel(profile.body)} · {styleListLabel(profile.styles)} ·{' '}
+                {colorListLabel(profile.colors)}
+              </p>
+
+              <div className="border-t border-[var(--rule)] pt-2.5">
+                <div className="text-[12px] font-semibold text-[var(--ink-muted)]">무드 가이드</div>
+                <p className="mt-1 text-[12px] font-medium leading-snug text-[var(--ink-soft)]">
+                  {selectedMood.label} — {selectedMood.summary}
+                </p>
+                <p className="mt-0.5 text-[11.5px] leading-snug text-[var(--ink-muted)]">
+                  예: 블루종 → 정장 스커트+구두 / 와이드 팬츠+부츠 / 트레이닝복+스니커즈
+                </p>
+                <p className="mt-1 text-[11.5px] leading-snug text-[var(--ink-muted)]">
+                  하의 {selectedMood.bottom} · 슈즈 {selectedMood.shoes} · 가방 {selectedMood.bag}
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* 안내 / 오류 박스 */}
